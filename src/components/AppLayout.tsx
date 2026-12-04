@@ -11,7 +11,7 @@ export function AppLayout() {
   const mainRef = useRef<HTMLElement>(null)
   const initialRender = useRef(true)
   const { subject, subjects, setSubject } = useSubject()
-  const currentPage = navigation.find((item) => item.path === location.pathname)
+  const currentPage = navigation.find((item) => item.path === location.pathname || (item.path !== '/' && location.pathname.startsWith(`${item.path}/`)))
 
   useEffect(() => {
     document.title = `${currentPage?.label ?? '页面未找到'} · ${subject.name} · ${appConfig.displayName}`
@@ -53,7 +53,7 @@ export function AppLayout() {
           <div className="breadcrumb"><span>我的学习空间</span><ChevronRight size={14} /><strong>{currentPage?.label ?? '页面未找到'}</strong></div>
           <div className="topbar-actions"><span className="local-badge"><Circle size={6} fill="currentColor" />{subject.name}</span><ThemePicker /></div>
         </header>
-        <main id="main-content" ref={mainRef} tabIndex={-1} className="main-content"><Outlet /></main>
+        <main id="main-content" ref={mainRef} tabIndex={-1} className={`main-content${location.pathname.startsWith('/mindmaps/') ? ' maps-main-content' : ''}`}><Outlet /></main>
         <footer className="site-footer"><span>{appConfig.displayName} · {subject.name}学习空间</span><span>依据课程资料，保持审慎求知。</span></footer>
       </div>
     </div>

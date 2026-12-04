@@ -10,6 +10,8 @@ import { ProgressPage } from '../pages/ProgressPage'
 import { NotFoundPage } from '../pages/NotFoundPage'
 import { useSubject } from '../core/SubjectContext'
 import { SubjectUnavailablePage } from '../components/SubjectUnavailablePage'
+import { KnowledgeMapsPage } from '../pages/KnowledgeMapsPage'
+import { KnowledgeMapReaderPage } from '../pages/KnowledgeMapReaderPage'
 
 function SubjectPage({ children }: { children: ReactNode }) {
   const { subject } = useSubject()
@@ -22,6 +24,8 @@ export function App() {
       <Route element={<AppLayout />}>
         <Route index element={<SubjectPage><DashboardPage /></SubjectPage>} />
         <Route path="knowledge" element={<SubjectPage><KnowledgePage /></SubjectPage>} />
+        <Route path="mindmaps" element={<KnowledgeMapsPage />} />
+        <Route path="mindmaps/:subjectId/:lectureId" element={<KnowledgeMapReaderPage />} />
         <Route path="exercises" element={<SubjectPage><ExercisesPage /></SubjectPage>} />
         <Route path="subjective" element={<SubjectPage><SubjectivePage /></SubjectPage>} />
         <Route path="wrong-questions" element={<SubjectPage><WrongQuestionsPage /></SubjectPage>} />

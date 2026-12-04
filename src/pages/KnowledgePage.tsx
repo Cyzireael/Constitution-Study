@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { BookOpen, ChevronDown, Download, ExternalLink, Eye, FileUp, Pencil, RotateCcw, Search, X } from 'lucide-react'
+import { BookOpen, ChevronDown, Download, ExternalLink, Eye, FileUp, Layers3, Pencil, RotateCcw, Search, X } from 'lucide-react'
 import type { EditableKnowledgePoint, KnowledgeContentSection, KnowledgePoint, VerificationStatus } from '../content/types'
 import { KnowledgeEditor, type KnowledgeEditorDraft } from '../components/KnowledgeEditor'
 import { KnowledgeModules } from '../components/KnowledgeModules'
@@ -125,12 +125,18 @@ function KnowledgeEntry({
 }) {
   const contentSections = point.contentSections
   return (
+    <div className="knowledge-entry-shell">
     <details className="knowledge-entry" data-knowledge-id={point.id}>
       <summary className="knowledge-entry-summary">
         <span className="knowledge-entry-icon"><BookOpen size={17} strokeWidth={1.6} /></span>
         <span className="knowledge-entry-title"><strong>{point.title}</strong><small>{point.lectureTitle} · {point.id}</small></span>
         <span className="verification-status" data-status={verificationStatus}>{verificationStatus}</span>
         <span className="visually-hidden">来源 {point.source.location ? `笔记位置 ${point.source.location}` : formatPages(point.source.pages)}</span>
+        <button type="button" className="icon-button edit-knowledge-button" title="编辑知识点" aria-label={`编辑知识点：${point.title}`} onClick={(event) => {
+          event.preventDefault()
+          event.stopPropagation()
+          onStartEdit()
+        }}><Pencil size={16} strokeWidth={1.6} aria-hidden="true" /></button>
         <ChevronDown className="knowledge-entry-chevron" size={17} aria-hidden="true" />
       </summary>
       <div className="knowledge-entry-body">
@@ -145,17 +151,9 @@ function KnowledgeEntry({
           <span className="verification-editor-note">仅保存个人核对记录</span>
         </div>
 
-        {editing && draft ? (
+        {!editing && (
           <>
-            <KnowledgeEditor draft={draft} chapters={chapters} lectures={lectures} notesSource={notesSource} error={draftError} saving={saving} onChange={onDraftChange} onSave={onSave} onCancel={onCancel} />
-            {overrideExists && <button type="button" className="restore-original-button" onClick={onRestore}><RotateCcw size={14} />恢复此条原始内容</button>}
-          </>
-        ) : (
-          <>
-            <div className="knowledge-entry-actions">
-              <button type="button" className="button button-secondary edit-knowledge-button" onClick={onStartEdit}><Pencil size={14} />编辑知识点</button>
-              {overrideExists && <button type="button" className="restore-original-button" onClick={onRestore}><RotateCcw size={14} />恢复原始内容</button>}
-            </div>
+            {overrideExists && <div className="knowledge-entry-actions"><button type="button" className="restore-original-button" onClick={onRestore}><RotateCcw size={14} />恢复原始内容</button></div>}
             <div className="knowledge-content">
               <section className="knowledge-content-section compact"><h3>讲解</h3><MarkdownContent content={point.explanation} /></section>
               {contentSections?.map((section, index) => (
@@ -180,6 +178,11 @@ function KnowledgeEntry({
         )}
       </div>
     </details>
+    {editing && draft && <div className="knowledge-entry-edit">
+      <KnowledgeEditor draft={draft} chapters={chapters} lectures={lectures} notesSource={notesSource} error={draftError} saving={saving} onChange={onDraftChange} onSave={onSave} onCancel={onCancel} />
+      {overrideExists && <button type="button" className="restore-original-button" onClick={onRestore}><RotateCcw size={14} />恢复此条原始内容</button>}
+    </div>}
+    </div>
   )
 }
 
@@ -201,6 +204,7 @@ export function KnowledgePage() {
   const [additionState, setAdditionState] = useState(() => loadKnowledgeAdditions(subject.subjectId))
   const basePoints = useMemo(() => [...course.knowledgePoints, ...additionState.points], [course.knowledgePoints, additionState.points])
   const [chapter, setChapter] = useState(allChaptersFilterValue)
+  const [activeTab, setActiveTab] = useState<'library' | 'modules'>('library')
   const [lectureFilter, setLectureFilter] = useState('全部讲次')
   const [verificationFilter, setVerificationFilter] = useState('全部状态')
   const [query, setQuery] = useState('')
@@ -560,6 +564,11 @@ export function KnowledgePage() {
   return (
     <>
       <PageHeading english="KNOWLEDGE LIBRARY" title={`${subject.name}知识点库`} description={notesSource ? '沿用笔记原有章节与标题层级；来源定位到 Word 笔记标题路径。' : '沿着课程原有章节浏览知识，每条内容均附有 PPT 来源与核对状态。'} />
+      <nav className="knowledge-tabs" aria-label="知识点库页面视图" role="tablist">
+        <button type="button" id="knowledge-tab-library" role="tab" aria-selected={activeTab === 'library'} aria-controls="knowledge-panel-library" className="knowledge-tab" onClick={() => setActiveTab('library')}><BookOpen size={16} />知识点库</button>
+        <button type="button" id="knowledge-tab-modules" role="tab" aria-selected={activeTab === 'modules'} aria-controls="knowledge-panel-modules" className="knowledge-tab" onClick={() => setActiveTab('modules')}><Layers3 size={16} />学习模块</button>
+      </nav>
+      <div id="knowledge-panel-library" role="tabpanel" aria-labelledby="knowledge-tab-library" hidden={activeTab !== 'library'}>
       <section className="verification-progress" aria-label="知识点核对进度">
       <div className="verification-progress-heading"><h2>{notesSource ? '人工核对进度' : '核对进度'}</h2><span>{effectivePoints.length} 条知识点</span></div>
         <div className="verification-progress-stats">{verificationStatuses.map((status) => <div className="verification-progress-stat" data-status={status} key={status}><strong>{progress[status]}</strong><span>{status}</span></div>)}</div>
@@ -583,6 +592,12 @@ export function KnowledgePage() {
           <a className="button button-secondary open-course-button" href={selectedLecture.publicUrl} download={selectedLecture.publicUrl.split('/').pop()}><Download size={14} />下载本讲原始 PPT</a>
         </div>}
       </section>}
+      </div>
+      <div id="knowledge-panel-modules" role="tabpanel" aria-labelledby="knowledge-tab-modules" hidden={activeTab !== 'modules'}>
+      <section className="module-scope-filters" aria-label="学习模块筛选范围">
+        <label className="chapter-filter"><span>{notesSource ? '笔记归属范围' : '课程讲次'}</span><span className="chapter-select-wrap"><select value={lectureFilter} onChange={(event) => { setLectureFilter(event.target.value); setChapter(allChaptersFilterValue) }} aria-label="筛选学习模块讲次"><option value="全部讲次">全部{notesSource ? '范围' : '讲次'}</option>{lectures.map((lecture) => <option key={lecture.lectureId} value={lecture.lectureId}>{lecture.lectureTitle}</option>)}</select><ChevronDown size={15} aria-hidden="true" /></span></label>
+        <label className="chapter-filter"><span>{notesSource ? '笔记分类' : '课程章节'}</span><span className="chapter-select-wrap"><select value={chapter} onChange={(event) => setChapter(event.target.value)} aria-label="筛选学习模块章节"><option value={allChaptersFilterValue}>{notesSource ? '全部分类' : allChaptersFilterValue}</option>{visibleChapterOptions.map((option) => <option key={option.chapterId} value={option.chapterId}>{chapterOptionLabel(option)}</option>)}</select><ChevronDown size={15} aria-hidden="true" /></span></label>
+      </section>
       <KnowledgeModules
         subjectId={subject.subjectId}
         points={effectivePoints}
@@ -594,6 +609,8 @@ export function KnowledgePage() {
         allChaptersFilterValue={allChaptersFilterValue}
         notesSource={notesSource}
       />
+      </div>
+      <div hidden={activeTab !== 'library'}>
       {additionState.message && <p className="storage-warning" role="status">{additionState.message}</p>}
       {storageError && <p className="storage-warning" role="status">{storageError}</p>}
       {filteredPoints.length > 0 ? (
@@ -653,6 +670,7 @@ export function KnowledgePage() {
         <div className="knowledge-empty"><Search size={23} /><h2>{notesSource && effectivePoints.length === 0 ? '还没有导入知识点' : '没有匹配的知识点'}</h2><p>{notesSource && effectivePoints.length === 0 ? '可使用上方“导入 JSON”将已整理的 Word 笔记条目导入中国法律史本地知识库。' : '试试更短的关键词，或切换章节和核对状态。'}</p></div>
       )}
       <p className="knowledge-footer-note">来源文件：{effectivePoints[0]?.source.file} · 共 {effectivePoints.length} 条知识点</p>
+      </div>
       {pendingConfirmation && <div className="confirmation-backdrop">
         <section className="confirmation-dialog" role="alertdialog" aria-modal="true" aria-labelledby="confirmation-title" aria-describedby="confirmation-description">
           <span className="eyebrow">PLEASE CONFIRM</span>
