@@ -1,24 +1,28 @@
 import { useEffect, useRef } from 'react'
 import { BookMarked, ChevronDown, ChevronRight, Circle, GraduationCap } from 'lucide-react'
-import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
+import { Link, Outlet, useLocation } from 'react-router-dom'
 import { navigation } from '../app/navigation'
+import { firstLecture, lectureFromPath } from '../content/knowledge/course-registry'
 import { appConfig } from '../config/app'
 import { useSubject } from '../core/SubjectContext'
 import { ThemePicker } from './ThemePicker'
+import { CourseSearch } from './CourseSearch'
 
 export function AppLayout() {
   const location = useLocation()
   const mainRef = useRef<HTMLElement>(null)
   const initialRender = useRef(true)
   const { subject, subjects, setSubject } = useSubject()
-  const currentPage = navigation.find((item) => item.path === location.pathname || (item.path !== '/' && location.pathname.startsWith(`${item.path}/`)))
+  const navigationPath = lectureFromPath(location.pathname) ? firstLecture.path : location.pathname
+  const currentPage = navigation.find((item) => item.path === navigationPath || (item.path !== '/' && navigationPath.startsWith(`${item.path}/`)))
 
+  const legacyPage = /^\/(knowledge|mindmaps)(\/|$)/.test(location.pathname)
   useEffect(() => {
-    document.title = `${currentPage?.label ?? '页面未找到'} · ${subject.name} · ${appConfig.displayName}`
+    document.title = `${currentPage?.label ?? (legacyPage ? '历史页面' : '页面未找到')} · ${subject.name} · ${appConfig.displayName}`
     window.scrollTo({ top: 0, behavior: 'instant' })
     if (!initialRender.current) mainRef.current?.focus()
     initialRender.current = false
-  }, [currentPage, location.pathname, subject])
+  }, [currentPage, legacyPage, location.pathname, subject])
 
   return (
     <div className="app-shell">
@@ -38,9 +42,10 @@ export function AppLayout() {
         <div className="nav-label">我的学习空间</div>
         <nav className="primary-nav" aria-label="主导航">
           {navigation.map(({ path, label, icon: Icon }) => (
-            <NavLink key={path} to={path} end={path === '/'} className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}>
+            <Link key={path} to={path} aria-current={path === currentPage?.path ? 'page' : undefined}
+              className={`nav-link${path === currentPage?.path ? ' active' : ''}`}>
               <Icon size={19} strokeWidth={1.6} /><span>{label}</span><ChevronRight className="nav-chevron" size={14} />
-            </NavLink>
+            </Link>
           ))}
         </nav>
         <div className="sidebar-bottom">
@@ -50,8 +55,8 @@ export function AppLayout() {
       </aside>
       <div className="workspace">
         <header className="topbar">
-          <div className="breadcrumb"><span>我的学习空间</span><ChevronRight size={14} /><strong>{currentPage?.label ?? '页面未找到'}</strong></div>
-          <div className="topbar-actions"><span className="local-badge"><Circle size={6} fill="currentColor" />{subject.name}</span><ThemePicker /></div>
+          {legacyPage ? <span /> : <div className="breadcrumb"><span>我的学习空间</span><ChevronRight size={14} /><strong>{currentPage?.label ?? '页面未找到'}</strong></div>}
+          <div className="topbar-actions"><span className="local-badge"><Circle size={6} fill="currentColor" />{subject.name}</span><CourseSearch /><ThemePicker /></div>
         </header>
         <main id="main-content" ref={mainRef} tabIndex={-1} className={`main-content${location.pathname.startsWith('/mindmaps/') ? ' maps-main-content' : ''}`}><Outlet /></main>
         <footer className="site-footer"><span>{appConfig.displayName} · {subject.name}学习空间</span><span>依据课程资料，保持审慎求知。</span></footer>

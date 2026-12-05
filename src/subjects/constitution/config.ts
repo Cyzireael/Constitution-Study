@@ -14,7 +14,7 @@ const additionalLectureDetailCourse = additionalLectureDetails as unknown as Cou
 const exerciseData = exerciseBank as CourseContent['exercises']
 const subjectiveQuestionData = subjectiveQuestionBank as CourseContent['subjectiveQuestions']
 const firstLecture = constitutionLectures[0]
-const sourceKnowledgePoints = [
+const sourceKnowledgePoints = import.meta.env.DEV ? [
   ...originalCourse.knowledgePoints.map((point) => ({
     ...point,
     lectureId: firstLecture.lectureId,
@@ -22,14 +22,13 @@ const sourceKnowledgePoints = [
   })),
   ...additionalCourse.knowledgePoints,
   ...additionalLectureDetailCourse.knowledgePoints,
-]
+] : []
 
 export const constitutionLegacyChapterByKnowledgePointId = Object.fromEntries(
   sourceKnowledgePoints.map((point) => [point.id, point.chapter]),
 )
 
 const combinedCourse: CourseContent = {
-  ...originalCourse,
   exercises: exerciseData,
   subjectiveQuestions: subjectiveQuestionData,
   knowledgePoints: sourceKnowledgePoints.map((point) => {

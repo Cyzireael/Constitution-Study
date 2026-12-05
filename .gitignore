@@ -9,6 +9,8 @@ tmp/
 temp/
 backups/
 source-materials/
+/public/course-materials/
+/docs/
 
 .env
 .env.*

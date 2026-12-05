@@ -1,3 +1,4 @@
+import { ExerciseKnowledgeLabels } from './ExerciseKnowledgeLabels'
 import { useMemo, useState } from 'react'
 import { ArrowLeft, ArrowRight, BookmarkCheck, BookmarkPlus, RotateCcw } from 'lucide-react'
 import type { ExerciseQuestion } from '../content/types'
@@ -71,7 +72,7 @@ export function ExerciseRunner({ subjectId, questions, wrongBookMode = false, on
   return <section className="exercise-workspace" aria-label="章节练习答题区">
     <div className="exercise-session-meta"><span>{question.chapterTitle}</span><span>{index + 1} / {questions.length} 题</span><span>历史正确率 {totalAttempts ? `${Math.round(totalCorrect / totalAttempts * 100)}%` : '—'}</span></div>
     <article className="exercise-question-card">
-      <div className="exercise-question-tags"><span>{question.type === 'single' ? '单项选择' : '多项选择'}</span><span>{question.difficulty}</span><span>{question.knowledgePointIds.join(' · ')}</span></div>
+      <div className="exercise-question-tags"><span>{question.type === 'single' ? '单项选择' : '多项选择'}</span><span>{question.difficulty}</span><span><ExerciseKnowledgeLabels ids={question.knowledgePointIds} /></span></div>
       <h2>{question.stem}</h2>
       <fieldset className="exercise-options" disabled={didSubmit}>
         <legend className="visually-hidden">选择答案</legend>

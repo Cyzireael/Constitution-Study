@@ -1,0 +1,3 @@
+# The release manifest hashes the exact bytes served by Pages.
+/pages-public/local-knowledge/*.json text eol=lf
+/production-knowledge.json text eol=lf

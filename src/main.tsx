@@ -4,10 +4,7 @@ import { HashRouter } from 'react-router-dom'
 import { App } from './app/App'
 import { SubjectProvider } from './core/SubjectContext'
 import { ThemeProvider } from './core/ThemeContext'
-import { migrateLegacyStorage } from './core/migrateLegacyStorage'
 import './styles/global.css'
-
-if (typeof window !== 'undefined') migrateLegacyStorage()
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

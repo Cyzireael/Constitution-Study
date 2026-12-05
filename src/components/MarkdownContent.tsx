@@ -1,7 +1,7 @@
 import { Fragment, createElement, type ReactNode } from 'react'
 
-function renderInline(text: string, keyPrefix: string): ReactNode[] {
-  const pattern = /(\*\*[^*]+\*\*|__[^_]+__|`[^`]+`|\*[^*]+\*)/g
+export function renderInline(text: string, keyPrefix: string): ReactNode[] {
+  const pattern = /(\*\*\*[^*]+\*\*\*|\*\*[^*]+\*\*|__[^_]+__|`[^`]+`|\*[^*]+\*)/g
   const result: ReactNode[] = []
   let offset = 0
   let match: RegExpExecArray | null
@@ -9,8 +9,10 @@ function renderInline(text: string, keyPrefix: string): ReactNode[] {
   while ((match = pattern.exec(text))) {
     if (match.index > offset) result.push(text.slice(offset, match.index))
     const token = match[0]
-    const content = token.startsWith('**') || token.startsWith('__') ? token.slice(2, -2) : token.slice(1, -1)
-    const node = token.startsWith('**') || token.startsWith('__')
+    const combined = token.startsWith('***')
+    const content = combined ? token.slice(3,-3) : token.startsWith('**') || token.startsWith('__') ? token.slice(2, -2) : token.slice(1, -1)
+    const node = combined ? createElement('strong', { key: `${keyPrefix}-${match.index}` }, createElement('em', {}, content))
+      : token.startsWith('**') || token.startsWith('__')
       ? createElement('strong', { key: `${keyPrefix}-${match.index}` }, content)
       : token.startsWith('`')
         ? createElement('code', { key: `${keyPrefix}-${match.index}` }, content)

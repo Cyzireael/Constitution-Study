@@ -1,3 +1,4 @@
+import { ExerciseKnowledgeLabels } from '../components/ExerciseKnowledgeLabels'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ChevronDown, NotebookPen } from 'lucide-react'
 import { PageHeading } from '../components/PageHeading'
@@ -79,7 +80,7 @@ function SubjectiveWorkspace({ subject }: { subject: SubjectConfig }) {
       const state = saveState[question.id]
       return <article className="subjective-question-card" key={question.id}>
         <header className="subjective-question-heading"><div><span className="subjective-question-number">{question.id}</span><span className="subjective-type-tag">{question.type}</span></div><span className={`subjective-save-status${state === 'error' ? ' error' : ''}`} role="status">{state === 'saving' ? '保存中…' : state === 'error' ? '保存失败，请检查浏览器存储' : state === 'saved' ? '已保存' : '尚未编辑'}</span></header>
-        <div className="subjective-question-meta"><strong>{question.chapterTitle}</strong><span>知识点：{question.knowledgePointIds.join('、')}</span></div>
+        <div className="subjective-question-meta"><strong>{question.chapterTitle}</strong><span>知识点：<ExerciseKnowledgeLabels ids={question.knowledgePointIds} separator="、" /></span></div>
         <div className="subjective-question-content">
           {question.material && <section className="subjective-material"><h3>材料</h3><MarkdownContent content={question.material} /></section>}
           <div className="subjective-prompt"><MarkdownContent content={question.prompt} /></div>

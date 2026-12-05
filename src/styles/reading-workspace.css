@@ -1,0 +1,44 @@
+.course-search-scope { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+.course-search-scope select { min-width: 0; max-width: 100%; padding: 5px 8px; background: var(--surface); color: var(--text-body); border: 1px solid var(--line); border-radius: 5px; font: inherit; }
+.course-search-open, .course-search button, .workspace-tools button, .workspace-tab-bar button {
+  display: inline-flex; align-items: center; gap: 5px; background: var(--surface); color: var(--text-body);
+  border: 1px solid var(--line); border-radius: 5px; padding: 6px 8px; font: inherit; font-size: 12px; cursor: pointer;
+}
+.course-search-open kbd { color: var(--muted); font-size: 10px; }
+.course-search { width: min(620px, 92vw); max-height: 76vh; overflow: auto; color: var(--text-body); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 16px; }
+.course-search::backdrop { background: #10151d70; }
+.course-search header { display: flex; justify-content: space-between; align-items: center; }
+.course-search h2 { font: 600 21px var(--serif); color: var(--heading); margin: 0 0 8px; }
+.course-search input { width: 100%; border: 1px solid var(--line); border-radius: 5px; padding: 9px; color: var(--text-body); background: var(--surface); font: inherit; }
+.course-search p, .course-search small { font-size: 12px; color: var(--muted); }
+.course-search ul { list-style: none; padding: 0; margin: 0; }
+.course-search li { display: flex; align-items: center; gap: 6px; padding: 4px 0; }
+.course-search li > button:last-child { flex-shrink: 0; }
+.course-search .course-search-result, .course-search li > button:first-child { flex: 1; min-width: 0; display: block; text-align: start; }
+.course-search small { display: block; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+.workspace-tools { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 9px; }
+.workspace-tools [aria-pressed="true"], .workspace-tab [aria-pressed="true"] { color: var(--on-primary); background: var(--primary); border-color: var(--primary); }
+.workspace-grid { display: grid; min-width: 0; }
+.workspace-grid[data-layout="horizontal"] { grid-template-columns: minmax(0, var(--split-ratio)) 12px minmax(0, 1fr); }
+.workspace-grid[data-layout="vertical"] { grid-template-rows: minmax(0, var(--split-ratio)) 12px minmax(0, 1fr); height: max(850px, 93vh); }
+.workspace-pane { container-type: inline-size; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.workspace-pane > div:last-child { min-width: 0; min-height: 0; flex: 1; }
+.workspace-tab-bar { display: flex; gap: 5px; align-items: center; overflow-x: auto; margin-bottom: 12px; padding: 5px; border: 1px solid var(--line); border-radius: 5px; background: var(--surface); }
+.workspace-pane[data-focused="true"] .workspace-tab-bar { border-color: var(--primary); }
+.workspace-tab { display: flex; flex-shrink: 0; max-width: min(210px, 85%); }
+.workspace-tab button:first-child { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.workspace-tab button:disabled { cursor: default; opacity: .45; }
+.workspace-separator { touch-action: none; background: var(--line); border: 4px solid transparent; background-clip: content-box; }
+.workspace-grid[data-layout="horizontal"] .workspace-separator { cursor: col-resize; }
+.workspace-grid[data-layout="vertical"] .workspace-separator { cursor: row-resize; }
+.workspace-grid[data-layout="vertical"] .lecture-reading { display: flex; flex-direction: column; height: 100%; }
+.workspace-grid[data-layout="vertical"] .reading-layout { min-height: 0; height: auto; flex: 1; }
+@container (max-width: 650px) {
+  .workspace-pane .reading-layout { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(72px, 125px) minmax(0, 1fr); height: 68vh; }
+  .workspace-pane .reading-header h1 { font-size: 21px; }
+}
+@media (max-width: 720px) {
+  .course-search-open kbd { display: none; }
+  .workspace-grid[data-layout="horizontal"] { grid-template-columns: minmax(0, 1fr); }
+  .workspace-grid[data-layout="horizontal"] .workspace-separator { min-height: 12px; cursor: default; pointer-events: none; }
+}

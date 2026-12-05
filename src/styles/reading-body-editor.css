@@ -1,0 +1,35 @@
+.reading-node-actions { display: inline-flex; align-items: center; gap: 3px; flex: 0 0 auto; }
+.reading-edit-trigger { display: inline-grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 0; background: transparent; color: var(--muted); opacity: 0; cursor: pointer; }
+.reading-node:hover:not(:has(.reading-node:hover)) > .reading-node-heading .reading-edit-trigger { opacity: .62; }
+.reading-node-heading .reading-edit-trigger:is(:hover,:focus-visible,[aria-expanded="true"]) { opacity: 1; color: var(--primary); }
+@media (hover: none) { .reading-node-heading .reading-edit-trigger { opacity: .55; } }
+.reading-body-editor { min-width: 0; }
+.reading-edit-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 3px; margin-block: 4px; }
+.reading-edit-toolbar { display: flex; flex-wrap: wrap; align-items: flex-start; column-gap: 16px; row-gap: 2px; }
+.reading-edit-toolbar > .reading-edit-tools { min-width: 0; }
+.reading-edit-session { margin-inline-start: auto; }
+.reading-edit-session .reading-edit-menu { inset-inline: auto 0; }
+.reading-body-editor :is(.reading-edit-tools button,.reading-edit-more summary,.reading-edit-block + button) { display: inline-grid; place-items: center; box-sizing: border-box; width: 30px; height: 30px; padding: 0; color: var(--text-body); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-control); cursor: pointer; }
+.reading-body-editor button:disabled { opacity: .45; cursor: default; }
+.reading-body-editor :is(button,summary):not(:disabled):hover { color: var(--primary); border-color: var(--primary); }
+.reading-edit-block { position: relative; display: flow-root; min-width: 0; margin-block: 6px 10px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-control); }
+.reading-edit-block-actions { justify-content: flex-end; margin: 0; padding: 0 3px 1px; }
+.reading-edit-block > .reading-edit-tools:has(+ .reading-edit-block-actions) { padding-inline: 3px 108px; }
+.reading-edit-block > .reading-edit-tools + .reading-edit-block-actions { position: absolute; inset-inline-end: 0; inset-block-end: 1px; }
+.reading-body-editor .reading-edit-block-actions > :is(button, .reading-edit-more summary) { width: 22px; height: 22px; color: var(--muted); background: transparent; border-color: transparent; opacity: .7; }
+.reading-body-editor .reading-edit-block-actions > button:disabled { opacity: .35; }
+.reading-edit-block-actions > :is(button, .reading-edit-more summary) > svg { width: 13px; height: 13px; }
+.reading-edit-block:is(:hover, :focus-within) .reading-edit-block-actions > :is(button:not(:disabled), .reading-edit-more summary) { opacity: 1; }
+.reading-edit-block-actions .reading-edit-menu { inset-inline: auto 0; inset-block-end: 100%; }
+.reading-body-editor :is(textarea,input:not([type="file"]),select) { display: block; box-sizing: border-box; width: 100%; min-width: 0; padding: 5px 7px; color: var(--text-body); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-control); font: inherit; }
+.reading-body-editor textarea { resize: vertical; line-height: 1.6; }
+.reading-edit-block-plain > :is(textarea, input:not([type="file"])) { border-color: transparent; }
+.reading-edit-block-plain > :is(textarea, input):focus-visible { outline-offset: -2px; }
+.reading-body-editor td input { min-width: 90px; }
+.reading-edit-more { position: relative; }
+.reading-edit-more summary { list-style: none; }
+.reading-edit-more summary::-webkit-details-marker { display: none; }
+.reading-edit-menu { position: absolute; inset-inline-start: 0; z-index: 5; width: max-content; max-width: 215px; padding: 6px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-control); box-shadow: var(--theme-menu-shadow, 0 8px 20px #142d3b24); }
+.reading-history-item { display: flex; align-items: center; gap: 5px; background: var(--surface); color: var(--text-body); border: 1px solid transparent; border-radius: var(--radius-control); padding: 5px; font: inherit; font-size: 12px; cursor: pointer; }
+.reading-edit-status, .reading-personal-mark { color: var(--muted); }
+.reading-body-editor pre { max-height: 18em; overflow: auto; white-space: pre-wrap; }
