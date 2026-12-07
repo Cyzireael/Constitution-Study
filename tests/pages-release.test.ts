@@ -3,7 +3,8 @@ import { createHash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import test from 'node:test'
 import { verifyPublicKnowledge } from '../scripts/production-knowledge.ts'
-import { batchLectureRelations, crossLectureRelations, lectureSnapshot, registeredLectures } from '../src/content/knowledge/course-registry.ts'
+import { batchLectureRelations, constitutionReadingLectures, crossLectureRelations, ethicsReviewLecture, firstLecture, lectureSnapshot } from '../src/content/knowledge/course-registry.ts'
+import { buildSearchIndex, searchKnowledge } from '../src/content/knowledge/search.ts'
 import { createCourseCatalog } from '../src/content/knowledge/course-catalog.ts'
 import { createReleaseView } from '../src/content/knowledge/release-view.ts'
 import { restoreReleaseBook } from '../src/content/knowledge/release-compat.ts'
@@ -18,18 +19,43 @@ const roots = (catalog: ReturnType<typeof createCourseCatalog>) => new Map([...c
 test('public artifacts preserve all twelve inputs, proposals and valid references', async () => {
   const {catalog,manifest} = await verifyPublicKnowledge()
   const publicView = createReleaseView(catalog.base,catalog.view,new Set(manifest.hidden))
-  assert.equal(catalog.lectures.size,10)
-  assert.equal(Object.keys(manifest.files).length,12)
+  assert.equal([...catalog.lectures.values()].filter(({ lecture })=>lecture.courseId===firstLecture.courseId).length,10)
+  assert.equal(Object.keys(manifest.files).length,13)
   assert.equal(catalog.base.relations.length,138)
-  assert.equal(publicView.base.nodes.length,427)
+  assert.equal(publicView.base.nodes.filter(({subjectId})=>subjectId===firstLecture.subjectId).length,427)
   assert.ok(catalog.base.relations.every(edge=>edge.status==='proposed' && !edge.sources))
   assert.ok(publicView.base.blocks.filter(block=>block.payload.kind==='reference').every(block=>publicView.view.resolveReference(block.id)))
+})
+
+test('published ethics revision is searchable, retains reading structure and stays outside the graph', async () => {
+  const {catalog,manifest} = await verifyPublicKnowledge()
+  const {base,roots:sectionRoots} = catalog.lectures.get(ethicsReviewLecture.id)!
+  const titles = new Map(base.nodes.map(node=>[node.id,node.title]))
+  assert.equal(sectionRoots.length,8)
+  assert.equal(titles.get(sectionRoots[5]),'六、凯奇莱案：案例分析重点')
+  assert.equal(titles.get(sectionRoots[6]),'七、最后一页冲刺背诵区')
+  assert.equal(base.nodes.find(node=>node.id===sectionRoots[6])?.entries.filter(entry=>entry.kind==='node').length,5)
+  assert.deepEqual(base.blocks.flatMap(({payload})=>payload.kind==='table'?[payload.rows.length]:[]),[6,3,8,4])
+  assert.equal(base.relations.length,0)
+  assert.ok(base.nodes.every(node=>node.graphVisible===false && node.subjectId===ethicsReviewLecture.subjectId && node.sources?.length))
+  const index = buildSearchIndex(catalog.base)
+  for (const query of ['凯奇莱案','王见刚','现行法条号提示','第41条','已被法院判决有罪','重点第32—40页']) {
+    assert.ok(searchKnowledge(index,query).some(hit=>catalog.view.lectureFor(hit.id)?.id===ethicsReviewLecture.id),query)
+  }
+  const unit = base.nodes.find(node=>node.title==='1. 司法的概念')!
+  const previous = unitBody(catalog.base,unit.id)!
+  const change = saveBookBody(catalog.base,roots(catalog),parseStructureBook(null),manifest.foundation,unit.id,previous,
+    {...previous,blocks:previous.blocks.map(block=>({...block,payload:{kind:'text',markdown:'本地正文修改'}}))},'2026-12-07',false)
+  const restored = await restoreReleaseBook(catalog.base,change,manifest,sha)
+  const replay = replayBook(catalog.base,roots(catalog),restored,manifest.foundation)
+  assert.equal(replay.bodyConflicts.size,0)
+  assert.deepEqual(unitBody(replay.data,unit.id)?.blocks[0].sources,previous.blocks[0].sources)
 })
 
 test('a legacy journal can replay a cleaned source block together with a structure transaction', async context => {
   let snapshots: Map<string,unknown>
   try {
-    snapshots = new Map(await Promise.all(registeredLectures.map(async ({id})=>[id,await json(lectureSnapshot(id))] as const)))
+    snapshots = new Map(await Promise.all(constitutionReadingLectures.map(async ({id})=>[id,await json(lectureSnapshot(id))] as const)))
   } catch(error) {
     if ((error as NodeJS.ErrnoException).code === 'ENOENT') return context.skip('需要本地正式输入')
     throw error

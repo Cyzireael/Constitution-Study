@@ -34,7 +34,13 @@
 .workspace-grid[data-layout="vertical"] .lecture-reading { display: flex; flex-direction: column; height: 100%; }
 .workspace-grid[data-layout="vertical"] .reading-layout { min-height: 0; height: auto; flex: 1; }
 @container (max-width: 650px) {
-  .workspace-pane .reading-layout { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(72px, 125px) minmax(0, 1fr); height: 68vh; }
+  .workspace-pane .reading-layout {
+    --reading-directory-width: 100%;
+    --reading-directory-height: 125px;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, var(--reading-directory-rail, var(--reading-directory-height))) minmax(0, 1fr);
+    height: 68vh;
+  }
   .workspace-pane .reading-header h1 { font-size: 21px; }
 }
 @media (max-width: 720px) {

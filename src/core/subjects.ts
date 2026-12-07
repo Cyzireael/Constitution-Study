@@ -6,6 +6,7 @@ import { legalProfessionalEthicsSubject } from '../subjects/legal-professional-e
 export interface SubjectConfig {
   subjectId: string
   name: string
+  homepage: { number: string; englishName: string }
   description: string
   enabled: boolean
   courseData: CourseContent | null
@@ -13,10 +14,11 @@ export interface SubjectConfig {
   exerciseTypes: string[]
 }
 
-const notAdded = (subjectId: string, name: string, description: string, exerciseTypes: string[] = []): SubjectConfig => ({
+const notAdded = (subjectId: string, name: string, homepage: SubjectConfig['homepage'], exerciseTypes: string[] = []): SubjectConfig => ({
   subjectId,
   name,
-  description,
+  homepage,
+  description: '待添加课程资料。',
   enabled: false,
   courseData: null,
   courseDataPath: null,
@@ -27,15 +29,15 @@ export const subjects: SubjectConfig[] = [
   constitutionSubject,
   chineseLawHistorySubject,
   legalProfessionalEthicsSubject,
-  notAdded('jurisprudence', '法理学', '待添加课程资料。'),
-  notAdded('criminal-law', '刑法学', '待添加课程资料。', ['选择题', '判断题', '简答题', '案例分析']),
-  notAdded('civil-law', '民法学', '待添加课程资料。'),
-  notAdded('administrative-law', '行政法学', '待添加课程资料。'),
-  notAdded('civil-procedure', '民事诉讼法', '待添加课程资料。'),
-  notAdded('criminal-procedure', '刑事诉讼法', '待添加课程资料。'),
-  notAdded('commercial-law', '商法', '待添加课程资料。'),
-  notAdded('maritime-law', '海商法', '待添加课程资料。'),
-  notAdded('international-law', '国际法', '待添加课程资料。'),
+  notAdded('jurisprudence', '法理学', { number: '004', englishName: 'Jurisprudence' }),
+  notAdded('criminal-law', '刑法学', { number: '005', englishName: 'Criminal Law' }, ['选择题', '判断题', '简答题', '案例分析']),
+  notAdded('civil-law', '民法学', { number: '006', englishName: 'Civil Law' }),
+  notAdded('administrative-law', '行政法学', { number: '007', englishName: 'Administrative Law' }),
+  notAdded('civil-procedure', '民事诉讼法', { number: '008', englishName: 'Civil Procedure Law' }),
+  notAdded('criminal-procedure', '刑事诉讼法', { number: '009', englishName: 'Criminal Procedure Law' }),
+  notAdded('commercial-law', '商法', { number: '010', englishName: 'Commercial Law' }),
+  notAdded('maritime-law', '海商法', { number: '011', englishName: 'Maritime Law' }),
+  notAdded('international-law', '国际法', { number: '012', englishName: 'International Law' }),
 ]
 
 export const enabledSubjects = subjects.filter((subject) => subject.enabled)

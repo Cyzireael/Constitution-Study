@@ -1,13 +1,15 @@
 import { useLanguage } from '../core/LanguageContext'
+import { useSubject } from '../core/SubjectContext'
 import { useEffect, useReducer, useRef, type CSSProperties, type ReactNode } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { Columns2, Plus, Rows2, Square, MoveHorizontal, X } from 'lucide-react'
 import { workspaceKey, restoreWorkspace, workspaceReducer, otherSide, tabLimit, type Side, type Tab } from '../content/knowledge/workspace'
 import { confirmDrafts } from '../content/knowledge/body-drafts'
-import { firstLecture, lectureFromPath } from '../content/knowledge/course-registry'
+import { firstLecture, lectureFromPath, registeredLectures, type Lecture } from '../content/knowledge/course-registry'
 import '../styles/reading-workspace.css'
 
 type Props = {
+  fallback: Lecture
   label: (tab: Tab) => string
   children: (tab: Tab, position: (scroll: number) => void) => ReactNode
 }
@@ -25,8 +27,11 @@ function loadWorkspace() {
   catch { return restoreWorkspace() }
 }
 
-export function ReadingTabs({ label, children }: Props) {
+const tabCourse = (tab?: Tab) => registeredLectures.find(({id}) => id === tab?.lectureId)?.courseId ?? firstLecture.courseId
+
+export function ReadingTabs({ fallback, label, children }: Props) {
   const {t} = useLanguage()
+  const { subject, setSubject } = useSubject()
   const [state, dispatch] = useReducer(workspaceReducer, undefined, loadWorkspace)
   const route = useLocation()
   const navigate = useNavigate()
@@ -34,16 +39,30 @@ export function ReadingTabs({ label, children }: Props) {
   const grid = useRef<HTMLDivElement>(null)
   const activeId = state.active[state.focus]
   useEffect(() => {
-    const incoming = `${route.key}:${route.pathname}${route.search}`
+    const incoming = `${fallback.courseId}:${route.key}:${route.pathname}${route.search}`
     if (consumed.current === incoming) return
     consumed.current = incoming
-    const location = parseLocation(route.pathname, route.search)
-    if (!location || (!location.at && !location.unit && route.pathname === firstLecture.path)) return
-    if (new URLSearchParams(route.search).has('new') && state.tabs.length < tabLimit) {
+    const parsed = parseLocation(route.pathname, route.search)
+    const bareWorkspace = !parsed || (route.pathname === firstLecture.path && !parsed.at && !parsed.unit)
+    const location = bareWorkspace ? parseLocation(fallback.path, '')! : parsed
+    const active = state.tabs.find(({id}) => id === activeId)
+    const changesSubject = tabCourse(active) !== fallback.courseId
+    if (bareWorkspace && !changesSubject) return
+    const existing = changesSubject ? [...state.tabs].reverse().find(tab => tab.side === state.focus && tabCourse(tab) === fallback.courseId) : undefined
+    const newTab = new URLSearchParams(route.search).has('new')
+    const unusedDefault = active?.id === 'first' && !active.lectureId && !active.at && !active.unit && active.scroll === undefined
+    if ((newTab || (changesSubject && !existing && !unusedDefault)) && state.tabs.length < tabLimit) {
       dispatch({ type: 'open', tab: { ...location, side: state.focus, id: crypto.randomUUID() } })
+    } else if (existing) {
+      if (!bareWorkspace && (location.at || location.unit || existing.lectureId !== location.lectureId)) {
+        dispatch({ type: 'update', id: existing.id, location })
+      }
+      dispatch({ type: 'select', tab: existing })
     } else if (activeId) dispatch({ type: 'update', id: activeId, location })
-    if (window.location.hash === `#${route.pathname}${route.search}`) navigate(firstLecture.path, { replace: true })
-  }, [route.key, route.pathname, route.search, state.focus, activeId, state.tabs.length, navigate])
+    if (!bareWorkspace && window.location.hash === `#${route.pathname}${route.search}`) {
+      navigate(fallback.courseId === firstLecture.courseId ? firstLecture.path : '/reading', { replace: true })
+    }
+  }, [route.key, route.pathname, route.search, state.focus, activeId, state.tabs, fallback, navigate])
 
   useEffect(() => {
     try { window.localStorage.setItem(workspaceKey, JSON.stringify(state)) }
@@ -61,7 +80,11 @@ export function ReadingTabs({ label, children }: Props) {
       onFocus={() => dispatch({ type: 'focus', side })} onPointerDown={() => dispatch({ type: 'focus', side })}>
       <div className="workspace-tab-bar" aria-label={t("阅读标签")}>
         {tabs.map((tab) => <div className="workspace-tab" data-active={tab.id === active.id} key={tab.id}>
-          <button type="button" aria-pressed={tab.id === active.id} title={label(tab)} onClick={() => dispatch({ type: 'select', tab })}>{label(tab)}</button>
+          <button type="button" aria-pressed={tab.id === active.id} title={label(tab)} onClick={() => {
+            const course = tabCourse(tab)
+            if (subject.subjectId !== course) setSubject(course)
+            dispatch({ type: 'select', tab })
+          }}>{label(tab)}</button>
           <button type="button" aria-label={t("关闭标签 {0}", label(tab))} disabled={state.tabs.length === 1}
             onClick={() => { if (confirmDrafts(tab.id,true)) dispatch({ type: 'close', id: tab.id }) }}><X size={14} /></button>
         </div>)}

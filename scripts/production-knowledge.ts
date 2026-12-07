@@ -3,7 +3,7 @@ import { copyFile, mkdir, readFile, readdir, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { createCourseCatalog } from '../src/content/knowledge/course-catalog.ts'
-import { lectureSnapshot, batchLectureRelations, crossLectureRelations, registeredLectures } from '../src/content/knowledge/course-registry.ts'
+import { lectureSnapshot, batchLectureRelations, crossLectureRelations, constitutionReadingLectures, ethicsReviewLecture } from '../src/content/knowledge/course-registry.ts'
 import { createLearningPresentation, learningText } from '../src/content/knowledge/learning-presentation.ts'
 import { isImportedBlockCaption } from '../src/content/knowledge/reading.ts'
 import { canonicalBody } from '../src/content/knowledge/personal-overlay.ts'
@@ -11,12 +11,13 @@ import type { BlockPayload, Entry, KnowledgeBase, ListItem, Relation } from '../
 import type { ReleaseCompatibility } from '../src/content/knowledge/release-compat.ts'
 
 const input = [
-  ...registeredLectures.map(({id}) => ({name:id+'.json',snapshot:lectureSnapshot(id)})),
+  ...constitutionReadingLectures.map(({id}) => ({name:id+'.json',snapshot:lectureSnapshot(id)})),
   ...[crossLectureRelations,batchLectureRelations].map(({endpoint,snapshot}) => ({name:endpoint.split('/').at(-1)!,snapshot})),
 ]
 const read = async (path: string) => JSON.parse(await readFile(path,'utf8')) as unknown
 const sha = (value: string | Buffer) => createHash('sha256').update(value).digest('hex')
 const output = 'pages-public/local-knowledge'
+const ethicsFile = ethicsReviewLecture.id + '.json'
 const manifestPath = 'production-knowledge.json'
 const marker = '〔未公开〕'
 const internalBlocks = new Set([
@@ -56,9 +57,12 @@ function relation(edge: Relation): Relation {
     label:edge.label || undefined, rationale:edge.rationale && learningText(edge.rationale) || undefined}
 }
 
-function catalogFrom(values: unknown[]) {
-  if (!values.slice(10).every(Array.isArray)) throw new Error('关系文件格式无效。')
-  return createCourseCatalog(new Map(registeredLectures.map(({id},i) => [id,values[i]])),values.slice(10).flat())
+function catalogFrom(values: unknown[], ethics?: unknown) {
+  const relations = values.slice(constitutionReadingLectures.length)
+  if (!relations.every(Array.isArray)) throw new Error('关系文件格式无效。')
+  const snapshots = new Map(constitutionReadingLectures.map(({id},i) => [id,values[i]]))
+  if (ethics !== undefined) snapshots.set(ethicsReviewLecture.id, ethics)
+  return createCourseCatalog(snapshots,relations.flat())
 }
 
 function encode(value: unknown) { return JSON.stringify(value) + '\n' }
@@ -96,10 +100,14 @@ export async function generatePublicKnowledge() {
     }
   }
   const data = [...original.lectures.values()].map(({base}) => project(base))
-  const projected = [...data, ...values.slice(10).map(edges => (edges as Relation[]).map(relation))]
-  const catalog = catalogFrom(projected)
+  const projected = [...data, ...values.slice(constitutionReadingLectures.length).map(edges => (edges as Relation[]).map(relation))]
+  const ethicsBytes = await readFile(resolve(output,ethicsFile))
+  const ethics = parsePublicEthics(ethicsBytes)
+  checkPublicKeys(ethics,true)
+  const catalog = catalogFrom(projected,ethics)
+  // Keep the published baseline used by existing personal journals when adding a reading-only snapshot.
   const manifest: ReleaseManifest = {version:1,foundation:sha(JSON.stringify(original.base)),hidden,legacyPayloads,
-    files:Object.fromEntries(projected.map((value,i) => [input[i].name,sha(encode(value))]))}
+    files:{...Object.fromEntries(projected.map((value,i) => [input[i].name,sha(encode(value))])), [ethicsFile]:sha(ethicsBytes)}}
   // The compatibility index records only digests and IDs. The journal never requires the raw sources.
   for (const [index,value] of projected.entries()) {
     if (forbiddenText.test(encode(value))) throw new Error('公开文本仍存在非公开标记：'+input[index].name)
@@ -111,20 +119,42 @@ export async function generatePublicKnowledge() {
   await writeFile(manifestPath,encode(manifest),'utf8')
   const report = {foundation:manifest.foundation,hidden:manifest.hidden.length,
     lectures:catalog.lectures.size,nodes:catalog.base.nodes.length,blocks:catalog.base.blocks.length,
-    visibleNodes:visibleNodes.size,visibleBlocks:visibleBlocks.size,relations:catalog.base.relations.length,
-    files:input.map(({name},i) => ({name,sha256:manifest.files[name],originalSha256:sha(bytes[i])}))}
+    visibleNodes:visibleNodes.size+ethics.nodes.length,visibleBlocks:visibleBlocks.size+ethics.blocks.length,relations:catalog.base.relations.length,
+    files:[...input.map(({name},i) => ({name,sha256:manifest.files[name],originalSha256:sha(bytes[i])})), {name:ethicsFile,sha256:manifest.files[ethicsFile]}]}
   await writeFile('temp/pages-release/data-audit.json',JSON.stringify(report,null,2)+'\n','utf8')
   return report
+}
+
+function parsePublicEthics(bytes: Buffer) {
+  const text = bytes.toString('utf8')
+  if (forbiddenText.test(text) || /\.(?:docx?|xlsx?|pdf|md)\b/i.test(text)) {
+    throw new Error('伦理阅读数据含内部资料标记。')
+  }
+  const value = JSON.parse(text) as KnowledgeBase
+  if (value.relations.length || value.nodes.some(node => node.graphVisible !== false)) throw new Error('伦理阅读数据包含图谱条目。')
+  return value
+}
+
+function checkPublicKeys(value: unknown, allowSourceRefs = false) {
+  if (Array.isArray(value)) { value.forEach(item => checkPublicKeys(item,allowSourceRefs)); return }
+  if (!value || typeof value !== 'object') return
+  for (const [key,child] of Object.entries(value)) {
+    const sourceRefKey = allowSourceRefs && ['sourceId', 'locator', 'pages'].includes(key)
+    if ((!publicKeys.has(key) && !sourceRefKey) || (key === 'sources' && (!Array.isArray(child) || (!allowSourceRefs && child.length)))) {
+      throw new Error('存在非公开字段：'+key)
+    }
+    checkPublicKeys(child,allowSourceRefs)
+  }
 }
 
 export async function verifyPublicKnowledge() {
   const manifest = await read(manifestPath) as ReleaseManifest
   const filenames = await readdir(output)
-  const names = new Set(input.map(file => file.name))
+  const names = new Set([...input.map(file => file.name),ethicsFile])
   const assets = (await readdir('pages-public')).sort()
   if (manifest?.version !== 1 || !/^[a-f0-9]{64}$/.test(manifest.foundation)
-    || filenames.length !== input.length || filenames.some(name => !names.has(name))
-    || Object.keys(manifest.files).length !== input.length || assets.join('|') !== 'favicon.svg|local-knowledge') {
+    || filenames.length !== names.size || filenames.some(name => !names.has(name))
+    || Object.keys(manifest.files).length !== names.size || assets.join('|') !== 'favicon.svg|local-knowledge') {
     throw new Error('公开数据或静态资源清单不完整。')
   }
   const data = await Promise.all(input.map(async ({name}) => {
@@ -132,19 +162,13 @@ export async function verifyPublicKnowledge() {
     if (sha(bytes) !== manifest.files[name] || forbiddenText.test(bytes.toString('utf8'))) throw new Error('公开文件未通过校验：'+name)
     return JSON.parse(bytes.toString('utf8')) as unknown
   }))
-  const catalog = catalogFrom(data)
+  const ethicsBytes = await readFile(resolve(output,ethicsFile))
+  if (sha(ethicsBytes) !== manifest.files[ethicsFile]) throw new Error('公开文件未通过校验：'+ethicsFile)
+  const ethics = parsePublicEthics(ethicsBytes)
+  const catalog = catalogFrom(data,ethics)
   // Verify the release schema and approved text at every build, even without the local sources.
-  for (const value of data) {
-    function check(value: unknown) {
-      if (Array.isArray(value)) {value.forEach(check); return}
-      if (!value || typeof value !== 'object') return
-      for (const [key,child] of Object.entries(value)) {
-        if (!publicKeys.has(key) || (key === 'sources' && (!Array.isArray(child) || child.length))) throw new Error('存在非公开字段：'+key)
-        check(child)
-      }
-    }
-    check(value)
-  }
+  data.forEach(value => checkPublicKeys(value))
+  checkPublicKeys(ethics,true)
   if (catalog.base.relations.some(edge => edge.status !== 'proposed')) throw new Error('关系审核状态不正确。')
   const hidden = new Set(manifest.hidden)
   if (catalog.base.relations.some(edge => hidden.has(edge.from) || hidden.has(edge.to))) throw new Error('公开关系指向保留占位。')
@@ -161,9 +185,17 @@ export async function auditPagesArtifact(dir = 'dist') {
   const root = (await readdir(dir)).sort()
   if (root.join('|') !== 'assets|favicon.svg|index.html|local-knowledge') throw new Error('生产目录有未批准的文件。')
   const assets = await readdir(resolve(dir,'assets'))
-  if (!assets.length || assets.some(name => !/^[\w-]+\.(?:css|js)$/.test(name))) throw new Error('生产 assets 有未批准的文件。')
+  if (!assets.length) throw new Error('生产 assets 目录为空。')
+  const approvedFonts = new Set(['rajdhani-400', 'rajdhani-500', 'rajdhani-600', 'rajdhani-700', 'noto-sans-sc'])
+  for (const name of assets) {
+    if (/^[\w-]+\.(?:css|js)$/.test(name)) continue
+    const font = /^([\w-]+)-[\w-]{8}\.woff2$/.exec(name)?.[1]
+    if (!font || !approvedFonts.has(font)) throw new Error('生产 assets 有未批准的文件。')
+    const source = await readFile(new URL('../src/assets/cyberpunk-fonts/' + font + '.woff2', import.meta.url))
+    if (!(await readFile(resolve(dir, 'assets', name))).equals(source)) throw new Error('生产字体文件校验失败：' + name)
+  }
   const data = await readdir(resolve(dir,'local-knowledge'))
-  if (data.length !== input.length || data.some(name => !Object.hasOwn(manifest.files,name))) throw new Error('生产数据目录不完整。')
+  if (data.length !== Object.keys(manifest.files).length || data.some(name => !Object.hasOwn(manifest.files,name))) throw new Error('生产数据目录不完整。')
   for (const name of data) if (sha(await readFile(resolve(dir,'local-knowledge',name))) !== manifest.files[name]) {
     throw new Error('生产数据文件校验失败：'+name)
   }
