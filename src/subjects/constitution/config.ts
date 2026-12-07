@@ -42,6 +42,7 @@ const combinedCourse: CourseContent = {
 export const constitutionSubject: SubjectConfig = {
   subjectId: 'constitution',
   name: '宪法学',
+  homepage: { number: '001', englishName: 'Constitutional Law' },
   description: '依据课程 PPT 与课堂笔记整理的宪法学课程。',
   enabled: true,
   courseData: combinedCourse,

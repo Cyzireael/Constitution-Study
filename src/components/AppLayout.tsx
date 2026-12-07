@@ -9,17 +9,20 @@ import { ThemePicker } from './ThemePicker'
 import { CourseSearch } from './CourseSearch'
 import { LanguageToggle } from './LanguageToggle'
 import { useLanguage } from '../core/LanguageContext'
+import { useTheme } from '../core/ThemeContext'
 
 export function AppLayout() {
   const {t} = useLanguage()
+  const { theme } = useTheme()
   const location = useLocation()
   const mainRef = useRef<HTMLElement>(null)
   const initialRender = useRef(true)
   const { subject, subjects, setSubject } = useSubject()
-  const navigationPath = lectureFromPath(location.pathname) ? firstLecture.path : location.pathname
+  const navigationPath = location.pathname === '/reading' || lectureFromPath(location.pathname) ? firstLecture.path : location.pathname
   const currentPage = navigation.find((item) => item.path === navigationPath || (item.path !== '/' && navigationPath.startsWith(`${item.path}/`)))
 
-  const isStudyHome = location.pathname === '/' && subject.enabled && !!subject.courseData
+  const isStudyHome = location.pathname === '/'
+  const isCyberpunkHome = isStudyHome && theme.id === 'cyberpunk'
   const legacyPage = /^\/(knowledge|mindmaps)(\/|$)/.test(location.pathname)
   useEffect(() => {
     document.title = `${t(currentPage?.label ?? (legacyPage ? '历史页面' : '页面未找到'))} · ${subject.name} · ${appConfig.displayName}`
@@ -31,19 +34,19 @@ export function AppLayout() {
   }, [location.pathname, subject])
 
   return (
-    <div className="app-shell">
+    <div className={isCyberpunkHome ? 'app-shell cyberpunk-study-home' : 'app-shell'}>
       <a className="skip-link" href="#main-content">{t('跳转到主要内容')}</a>
       <aside className="sidebar">
         <Link className="brand" to="/" aria-label={t('{0}，返回学习主页',appConfig.displayName)}>
           <span className="brand-mark"><BookMarked size={25} strokeWidth={1.5} /></span>
-          <span><strong>{appConfig.displayName}</strong><small>{t('个人法学研习')}</small></span>
+          <span><strong>{appConfig.displayName}</strong><small>{t(isCyberpunkHome ? '老子才是老大' : '个人法学研习')}</small></span>
         </Link>
         <label className="subject-picker">
           <span>{t('当前学科')}</span>
           <span className="subject-picker-control"><select value={subject.subjectId} onChange={(event) => setSubject(event.target.value)} aria-label={t('切换学习学科')}>
             {subjects.map((item) => <option key={item.subjectId} value={item.subjectId}>{item.enabled ? item.name : t('{0}（待添加）',item.name)}</option>)}
           </select><ChevronDown size={15} aria-hidden="true" /></span>
-          <small className={`subject-state${subject.enabled ? ' enabled' : ''}`}>{t(subject.enabled ? '当前学科' : '课程待添加')}</small>
+          {!isCyberpunkHome && <small className={`subject-state${subject.enabled ? ' enabled' : ''}`}>{t(subject.enabled ? '当前学科' : '课程待添加')}</small>}
         </label>
         <div className="nav-label">{t('我的学习空间')}</div>
         <nav className="primary-nav" aria-label={t('主导航')}>
@@ -55,7 +58,7 @@ export function AppLayout() {
           ))}
         </nav>
         <div className="sidebar-bottom">
-          <div className="sidebar-note"><GraduationCap size={21} strokeWidth={1.5} /><span>{t('从课程出发')}<br /><strong>{t('让知识有迹可循')}</strong></span></div>
+          {!isCyberpunkHome && <div className="sidebar-note"><GraduationCap size={21} strokeWidth={1.5} /><span>{t('从课程出发')}<br /><strong>{t('让知识有迹可循')}</strong></span></div>}
           <div className="personal-label"><span className="avatar">{t('我')}</span><span>{t('个人复习空间')}<small>{t('专注于你的学习节奏')}</small></span></div>
         </div>
       </aside>

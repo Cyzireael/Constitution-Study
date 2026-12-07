@@ -14,6 +14,7 @@ export async function restoreReleaseBook(base: KnowledgeBase, book: StructureBoo
       const old = new Map(before.blocks.map(block => [block.id,block]))
       const canonical = new Map(await Promise.all(before.blocks.map(async block => {
         const current = originals.get(block.id)
+        if (current?.sources.length) return [block.id,block] as const
         const known = release.legacyPayloads[block.id]
         const matched = current && known && await hash(canonicalBody(block.payload)) === known
         const {verificationNote: _note, ...safe} = block
@@ -26,6 +27,7 @@ export async function restoreReleaseBook(base: KnowledgeBase, book: StructureBoo
           const earlier = old.get(block.id)
           if (!expected || !earlier) return block
           if (sameBody(earlier,block)) return expected
+          if (originals.get(block.id)?.sources.length) return block
           // Personal prose stays private and remains verbatim even when its baseline was cleaned.
           const {verificationNote: _note, ...safe} = block
           return originals.has(block.id) ? {...safe,sources:[]} : block

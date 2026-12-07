@@ -26,7 +26,8 @@ export function App() {
   return (
     <Routes>
       <Route element={<AppLayout />}>
-        <Route index element={<SubjectPage><DashboardPage /></SubjectPage>} />
+        <Route index element={<DashboardPage />} />
+        <Route path="reading" element={<LectureReadingPage />} />
         <Route path="lecture-01" element={<LectureReadingPage />} />
         <Route path="course/:lectureId" element={<LectureReadingPage />} />
         <Route path="graph" element={<KnowledgeGraphPage />} />

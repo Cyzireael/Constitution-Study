@@ -17,6 +17,12 @@ export const courseRegistry = [
       }),
     ],
   },
+  {
+    id: 'legal-professional-ethics',
+    subjectId: 'legal-professional-ethics',
+    title: '法律职业伦理',
+    lectures: [{ id: 'ethics-review', title: '｜整合复习稿', path: '/course/ethics-review' }],
+  },
 ] as const satisfies readonly Course[]
 
 export type Lecture = Course['lectures'][number] & { courseId: string; courseTitle: string; subjectId: string }
@@ -25,6 +31,8 @@ export const registeredLectures: Lecture[] = courseRegistry.flatMap((course) => 
   ...lecture, courseId: course.id, courseTitle: course.title, subjectId: course.subjectId,
 })))
 export const firstLecture = registeredLectures[0]
+export const constitutionReadingLectures = registeredLectures.filter(({ courseId }) => courseId === firstLecture.courseId)
+export const ethicsReviewLecture = registeredLectures.find(({ id }) => id === 'ethics-review')!
 
 export const lectureSnapshot = (id: string) => 'source-materials/' + id + '-generated/knowledge.json'
 export const crossLectureEndpoint = 'local-knowledge/cross-lecture-relations.json'
