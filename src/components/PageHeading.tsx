@@ -1,3 +1,5 @@
+import { useLanguage } from '../core/LanguageContext'
+
 interface PageHeadingProps {
   english: string
   title: string
@@ -5,9 +7,10 @@ interface PageHeadingProps {
 }
 
 export function PageHeading({ english, title, description }: PageHeadingProps) {
+  const { language } = useLanguage()
   return (
     <div className="page-heading">
-      <div className="eyebrow">{english}</div>
+      {language === 'en' && english.toLowerCase() !== title.toLowerCase() && <div className="eyebrow">{english}</div>}
       <h1>{title}</h1>
       <p>{description}</p>
     </div>

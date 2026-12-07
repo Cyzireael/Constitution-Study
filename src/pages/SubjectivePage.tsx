@@ -1,3 +1,4 @@
+import { useLanguage } from '../core/LanguageContext'
 import { ExerciseKnowledgeLabels } from '../components/ExerciseKnowledgeLabels'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ChevronDown, NotebookPen } from 'lucide-react'
@@ -15,6 +16,7 @@ export function SubjectivePage() {
 }
 
 function SubjectiveWorkspace({ subject }: { subject: SubjectConfig }) {
+  const {t} = useLanguage()
   const { registerSubjectChangeGuard } = useSubject()
   const questions = (subject.courseData?.subjectiveQuestions ?? []) as SubjectiveQuestion[]
   const [answers, setAnswers] = useState<Record<string, SubjectiveAnswerDraft>>(() => loadSubjectiveAnswers(subject.subjectId))
@@ -67,28 +69,28 @@ function SubjectiveWorkspace({ subject }: { subject: SubjectConfig }) {
   }
 
   if (!questions.length) return <>
-    <PageHeading english="SUBJECTIVE QUESTION TRAINING" title="主观题训练" description="保存和整理你的多版本作答。" />
-    <section className="subject-empty-panel"><span className="subject-empty-icon"><NotebookPen size={28} /></span><h2>尚未添加主观题</h2><p>{subject.name}当前没有主观题。题目添加后，可在这里分别保存原始答案、修改建议和修订稿。</p></section>
+    <PageHeading english="SUBJECTIVE QUESTION TRAINING" title={t("主观题训练")} description={t("保存和整理你的多版本作答。")} />
+    <section className="subject-empty-panel"><span className="subject-empty-icon"><NotebookPen size={28} /></span><h2>{t("尚未添加主观题")}</h2><p>{subject.name}{t("当前没有主观题。题目添加后，可在这里分别保存原始答案、修改建议和修订稿。")}</p></section>
   </>
 
   return <>
-    <PageHeading english="SUBJECTIVE QUESTION TRAINING" title="主观题训练" description="题目与个人作答分开保存。三个文本区相互独立，输入后自动保存到当前浏览器。" />
-    {storageError && <p className="annotation-warning" role="alert">{storageError}</p>}
-    <section className="subjective-toolbar"><label className="chapter-filter"><span>题目类型</span><span className="chapter-select-wrap"><select value={filter} onChange={(event) => setFilter(event.target.value)}><option>全部题型</option>{[...new Set(questions.map((item) => item.type))].map((type) => <option key={type}>{type}</option>)}</select><ChevronDown size={15} /></span></label><span>{visible.length} 道题</span></section>
+    <PageHeading english="SUBJECTIVE QUESTION TRAINING" title={t("主观题训练")} description={t("题目与个人作答分开保存。三个文本区相互独立，输入后自动保存到当前浏览器。")} />
+    {storageError && <p className="annotation-warning" role="alert">{t(storageError)}</p>}
+    <section className="subjective-toolbar"><label className="chapter-filter"><span>{t("题目类型")}</span><span className="chapter-select-wrap"><select value={filter} onChange={(event) => setFilter(event.target.value)}><option value="全部题型">{t("全部题型")}</option>{[...new Set(questions.map((item) => item.type))].map((type) => <option key={type} value={type}>{t(type)}</option>)}</select><ChevronDown size={15} /></span></label><span>{visible.length} {t("道题")}</span></section>
     <div className="subjective-question-list">{visible.map((question) => {
       const draft = answers[question.id] ?? { originalAnswer: '', aiSuggestions: '', revisedAnswer: '' }
       const state = saveState[question.id]
       return <article className="subjective-question-card" key={question.id}>
-        <header className="subjective-question-heading"><div><span className="subjective-question-number">{question.id}</span><span className="subjective-type-tag">{question.type}</span></div><span className={`subjective-save-status${state === 'error' ? ' error' : ''}`} role="status">{state === 'saving' ? '保存中…' : state === 'error' ? '保存失败，请检查浏览器存储' : state === 'saved' ? '已保存' : '尚未编辑'}</span></header>
-        <div className="subjective-question-meta"><strong>{question.chapterTitle}</strong><span>知识点：<ExerciseKnowledgeLabels ids={question.knowledgePointIds} separator="、" /></span></div>
+        <header className="subjective-question-heading"><div><span className="subjective-question-number">{question.id}</span><span className="subjective-type-tag">{t(question.type)}</span></div><span className={`subjective-save-status${state === 'error' ? ' error' : ''}`} role="status">{state === 'saving' ? t("保存中…") : state === 'error' ? t("保存失败，请检查浏览器存储") : state === 'saved' ? t("已保存") : t("尚未编辑")}</span></header>
+        <div className="subjective-question-meta"><strong>{question.chapterTitle}</strong><span>{t("知识点：")}<ExerciseKnowledgeLabels ids={question.knowledgePointIds} separator="、" /></span></div>
         <div className="subjective-question-content">
-          {question.material && <section className="subjective-material"><h3>材料</h3><MarkdownContent content={question.material} /></section>}
+          {question.material && <section className="subjective-material"><h3>{t("材料")}</h3><MarkdownContent content={question.material} /></section>}
           <div className="subjective-prompt"><MarkdownContent content={question.prompt} /></div>
         </div>
         <div className="subjective-answer-fields">
-          <AnnotatedAnswerEditor label="A. 我的原始答案" value={draft.originalAnswer} annotations={draft.annotations?.originalAnswer} placeholder="记录第一次独立完成的答案…" onChange={(value, annotations) => updateAnswer(question.id, 'originalAnswer', value, annotations)} />
-          <AnnotatedAnswerEditor label="B. AI 修改建议" value={draft.aiSuggestions} annotations={draft.annotations?.aiSuggestions} placeholder="粘贴其他 AI 工具提供的修改建议…" onChange={(value, annotations) => updateAnswer(question.id, 'aiSuggestions', value, annotations)} />
-          <AnnotatedAnswerEditor label="C. 修改后的答案" value={draft.revisedAnswer} annotations={draft.annotations?.revisedAnswer} placeholder="记录根据修改建议完善后的答案…" onChange={(value, annotations) => updateAnswer(question.id, 'revisedAnswer', value, annotations)} />
+          <AnnotatedAnswerEditor label={t("A. 我的原始答案")} value={draft.originalAnswer} annotations={draft.annotations?.originalAnswer} placeholder={t("记录第一次独立完成的答案…")} onChange={(value, annotations) => updateAnswer(question.id, 'originalAnswer', value, annotations)} />
+          <AnnotatedAnswerEditor label={t("B. AI 修改建议")} value={draft.aiSuggestions} annotations={draft.annotations?.aiSuggestions} placeholder={t("粘贴其他 AI 工具提供的修改建议…")} onChange={(value, annotations) => updateAnswer(question.id, 'aiSuggestions', value, annotations)} />
+          <AnnotatedAnswerEditor label={t("C. 修改后的答案")} value={draft.revisedAnswer} annotations={draft.annotations?.revisedAnswer} placeholder={t("记录根据修改建议完善后的答案…")} onChange={(value, annotations) => updateAnswer(question.id, 'revisedAnswer', value, annotations)} />
         </div>
       </article>
     })}</div>

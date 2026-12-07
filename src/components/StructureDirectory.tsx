@@ -1,8 +1,10 @@
+import { useLanguage } from '../core/LanguageContext'
 import { useEffect, useMemo, useRef, useState, type DragEvent, type MouseEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
+import { LanguageToggle } from './LanguageToggle'
 import { ArrowDownToLine, Check, ChevronDown, ChevronRight, Ellipsis, GitMerge, GripVertical, History, Move,
-  Pencil, Plus, Redo2, Scissors, Trash2, Undo2, X } from 'lucide-react'
+  Pencil, Plus, Redo2, Scissors, Star, Trash2, Undo2, X } from 'lucide-react'
 import type { Catalog } from '../content/knowledge/course-catalog'
 import type { Entry, ID } from '../content/knowledge/model'
 import { nodeAt, nodeTrail } from '../content/knowledge/reading'
@@ -32,6 +34,7 @@ function explainError(error:unknown) {
 }
 
 export function StructureDirectory({catalog,lecture,roots,active,collapsed,href,reveal,toggle}:Props) {
+  const {t} = useLanguage()
   const {structure}=catalog
   const view=catalog.learning?.view??catalog.view
   const index=useMemo(()=>structure && structureIndex(catalog.base,structure.state.roots),[catalog,structure])
@@ -90,8 +93,8 @@ export function StructureDirectory({catalog,lecture,roots,active,collapsed,href,
     event.preventDefault()
     event.dataTransfer.dropEffect='move'
     const depth=slot.parent?nodeTrail(view,slot.parent).length+1:1
-    const parent=slot.parent?index.nodes.get(slot.parent)?.title:lecture.title+'根目录'
-    const label=(mode==='before'?'插到前面':mode==='after'?'插到后面':'移为子单元')+` · ${parent} · 第 ${depth} 层`
+    const parent=slot.parent?index.nodes.get(slot.parent)?.title:lecture.title+t("根目录")
+    const label=(mode==='before'?t("插到前面"):mode==='after'?t("插到后面"):t("移为子单元"))+t(" · {0} · 第 {1} 层", parent, depth)
     setDrop({id,mode,slot,label})
   }
 
@@ -122,18 +125,18 @@ export function StructureDirectory({catalog,lecture,roots,active,collapsed,href,
             if(source && source===dragging) void commit({kind:'move',id:source,slot:drop.slot},structure?.revision)
             setDrop(undefined);dragging=undefined
           }}>
-          {children.length>0 && <button className="reading-disclosure" type="button" aria-expanded={open} aria-label={`${open?'折叠':'展开'} ${node.title}`} onClick={()=>toggle(id)}>
+          {children.length>0 && <button className="reading-disclosure" type="button" aria-expanded={open} aria-label={`${open?t("折叠"):t("展开")} ${node.title}`} onClick={()=>toggle(id)}>
             {open?<ChevronDown size={15}/>:<ChevronRight size={15}/>}
           </button>}
           {rename?.id===id ? <form className="structure-rename" onSubmit={async(event)=>{
             event.preventDefault()
             if((await commit({kind:'rename',id,title:rename.text},rename.revision)).ok) setRename(undefined)
           }}>
-            <input aria-label="知识单元新标题" autoFocus required maxLength={200} value={rename.text}
+            <input aria-label={t("知识单元新标题")} autoFocus required maxLength={200} value={rename.text}
               onChange={(event)=>setRename({...rename,text:event.currentTarget.value})}
               onKeyDown={(event)=>{if(event.key==='Escape'){event.preventDefault();setRename(undefined)}}}/>
-            <button type="submit" title="保存标题" aria-label="保存标题" disabled={busy}><Check size={14}/></button>
-            <button type="button" title="取消重命名" aria-label="取消重命名" onClick={()=>setRename(undefined)}><X size={14}/></button>
+            <button type="submit" title={t("保存标题")} aria-label={t("保存标题")} disabled={busy}><Check size={14}/></button>
+            <button type="button" title={t("取消重命名")} aria-label={t("取消重命名")} onClick={()=>setRename(undefined)}><X size={14}/></button>
           </form> : <Link data-directory-id={id} aria-current={active===id?'location':undefined} to={href(id)}
             onClick={()=>reveal(id)} onKeyDown={(event)=>{
               if((event.shiftKey&&event.key==='F10')||event.key==='ContextMenu'){
@@ -143,11 +146,11 @@ export function StructureDirectory({catalog,lecture,roots,active,collapsed,href,
               }
             }}>{node.title}</Link>}
           {structure && rename?.id!==id && <div className="structure-row-actions">
-            <button type="button" className="structure-drag" draggable title="拖动知识单元" aria-label={`拖动或移动 ${node.title}`}
+            <button type="button" className="structure-drag" draggable title={t("拖动知识单元")} aria-label={t("拖动或移动 {0}", node.title)}
               onClick={()=>openSheet('move',id)} onDragStart={(event)=>{
                 dragging=id;event.dataTransfer.effectAllowed='move';event.dataTransfer.setData(mime,id)
               }} onDragEnd={()=>{dragging=undefined;setDrop(undefined)}}><GripVertical size={14}/></button>
-            <button type="button" title="更多结构操作" aria-label={`更多结构操作 ${node.title}`}
+            <button type="button" title={t("更多结构操作")} aria-label={t("更多结构操作 {0}", node.title)}
               aria-expanded={menu?.id===id} onClick={(event)=>openMenu(event,id)}><Ellipsis size={15}/></button>
           </div>}
           {drop?.id===id && <span className="structure-drop-label" role="status">{drop.label}</span>}
@@ -157,34 +160,40 @@ export function StructureDirectory({catalog,lecture,roots,active,collapsed,href,
     })}</ul>
   }
   const selected=menu?.id?nodeAt(view,menu.id):undefined
+  const starred = !!selected && catalog.favorites?.some(id => nodeAt(view,id)?.id === selected.id)
   const canUndo=!!structure?.cursor
   const canRedo=!!structure&&structure.cursor<structure.history.length
 
   return <>
     {structure?.problem&&<p className="structure-notice" role="alert">{structure.problem}</p>}
-    {!!structure?.heldBodyCount&&<p className="structure-notice" role="status">{structure.heldBodyCount} 份正文修改保留在待重做的步骤中。</p>}
-    {!!notice&&<p className="structure-notice" role="status">{notice}</p>}
+    {!!structure?.heldBodyCount&&<p className="structure-notice" role="status">{structure.heldBodyCount} {t("份正文修改保留在待重做的步骤中。")}</p>}
+    {!!notice&&<p className="structure-notice" role="status">{t(notice)}</p>}
     {roots.length?render(roots):<div className="structure-empty">
-      <p>此讲暂无知识单元。</p>
-      <button type="button" title="新增根知识单元" aria-label="新增根知识单元" onClick={()=>openSheet('sibling')}><Plus size={17}/></button>
-      <button type="button" title="更多结构操作" aria-label="更多结构操作" onClick={(event)=>openMenu(event)}><Ellipsis size={17}/></button>
+      <p>{t("此讲暂无知识单元。")}</p>
+      <button type="button" title={t("新增根知识单元")} aria-label={t("新增根知识单元")} onClick={()=>openSheet('sibling')}><Plus size={17}/></button>
+      <button type="button" title={t("更多结构操作")} aria-label={t("更多结构操作")} onClick={(event)=>openMenu(event)}><Ellipsis size={17}/></button>
     </div>}
-    {menu&&createPortal(<div ref={menuRef} className="structure-menu" aria-label="知识结构操作" role="group" style={{left:menu.x,top:menu.y}}>
+    {menu&&createPortal(<div ref={menuRef} className="structure-menu" aria-label={t("知识结构操作")} role="group" style={{left:menu.x,top:menu.y}}>
       {selected&&<>
-        <button type="button" onClick={()=>openSheet('sibling',selected.id)}><Plus/>新增同级</button>
-        <button type="button" onClick={()=>openSheet('child',selected.id)}><ArrowDownToLine/>新增子单元</button>
-        <button type="button" onClick={()=>{setMenu(undefined);setRename({id:selected.id,text:selected.title,revision:structure?.revision??0})}}><Pencil/>重命名</button>
+        <button type="button" onClick={()=>{
+          setMenu(undefined)
+          menu.anchor.focus({preventScroll:true})
+          void courseRepository.setFavorite(selected.id,!starred).catch(error=>setNotice(explainError(error)))
+        }}><Star fill={starred ? 'currentColor' : 'none'} aria-hidden="true"/>{starred ? t("取消收藏") : t("收藏")}</button>
+        <button type="button" onClick={()=>openSheet('sibling',selected.id)}><Plus/>{t("新增同级")}</button>
+        <button type="button" onClick={()=>openSheet('child',selected.id)}><ArrowDownToLine/>{t("新增子单元")}</button>
+        <button type="button" onClick={()=>{setMenu(undefined);setRename({id:selected.id,text:selected.title,revision:structure?.revision??0})}}><Pencil/>{t("重命名")}</button>
         {(['move','merge','split','delete'] as const).map((kind)=>{
           const Icon=icons[kind]
-          return <button key={kind} type="button" onClick={()=>openSheet(kind,selected.id)}><Icon/>{names[kind]}</button>
+          return <button key={kind} type="button" onClick={()=>openSheet(kind,selected.id)}><Icon/>{t(names[kind])}</button>
         })}
       </>}
       <button type="button" disabled={!canUndo||busy} onClick={()=>{
-        if(structure?.undoHoldsBody&&!window.confirm('此步骤之后保存的正文会保留在待重做步骤中。撤销后这些正文暂不显示。继续吗？')) return
+        if(structure?.undoHoldsBody&&!window.confirm(t("此步骤之后保存的正文会保留在待重做步骤中。撤销后这些正文暂不显示。继续吗？"))) return
         setMenu(undefined);void commit('undo')
-      }}><Undo2/>撤销结构操作</button>
-      <button type="button" disabled={!canRedo||busy} onClick={()=>{setMenu(undefined);void commit('redo')}}><Redo2/>重做结构操作</button>
-      <button type="button" onClick={()=>openSheet('history',menu.id)}><History/>结构历史与备份</button>
+      }}><Undo2/>{t("撤销结构操作")}</button>
+      <button type="button" disabled={!canRedo||busy} onClick={()=>{setMenu(undefined);void commit('redo')}}><Redo2/>{t("重做结构操作")}</button>
+      <button type="button" onClick={()=>openSheet('history',menu.id)}><History/>{t("结构历史与备份")}</button>
     </div>,document.body)}
     {sheet&&<StructureSheet key={sheet.kind+sheet.id} catalog={catalog} lecture={lecture} input={sheet}
       defaultSlot={sheet.id?slotNear(sheet.id,sheet.kind==='child'?'inside':sheet.kind==='move'?'before':'after'):{lecture:lecture.id}}
@@ -250,6 +259,7 @@ function readImpact(catalog:Catalog,input:Input,sources:ID[],chosen:ID[],promote
 type SheetProps = {catalog:Catalog;lecture:Lecture;input:Input;defaultSlot:Slot;dismiss:()=>void;
   commit:(action:StructureAction|'undo'|'redo',revision?:number)=>Promise<{ok:true}|{ok:false;reason:string}>}
 function StructureSheet({catalog,lecture,input,defaultSlot,dismiss,commit}:SheetProps) {
+  const {t} = useLanguage()
   const dialog=useRef<HTMLDialogElement>(null)
   const file=useRef<HTMLInputElement>(null)
   const revision=useRef(catalog.structure?.revision??0)
@@ -269,13 +279,13 @@ function StructureSheet({catalog,lecture,input,defaultSlot,dismiss,commit}:Sheet
   const needsTitle=input.kind==='sibling'||input.kind==='child'||input.kind==='split'
   const orderEntries=slot.parent?nodeAt(catalog.view,slot.parent)?.entries??[]:
     (catalog.lectures.get(slot.lecture)?.roots??[]).map((id)=>({kind:'node' as const,id}))
-  const locationName=slot.parent?label(slot.parent):(catalog.lectures.get(slot.lecture)?.lecture.title??'讲次')+'根目录'
+  const locationName=slot.parent?label(slot.parent):(catalog.lectures.get(slot.lecture)?.lecture.title??t("讲次"))+t("根目录")
   const chooseLabel=(entry:Entry,index:number)=>{
-    if(entry.kind==='node') return (index+1)+' · 单元 · '+label(entry.id)
+    if(entry.kind==='node') return (index+1)+t(" · 单元 · ")+label(entry.id)
     const block=presentation.resolveEntry(entry)
     const payload=block?.kind==='block'?block.value.payload:undefined
     const snippet=payload&&('markdown' in payload?payload.markdown:'text' in payload?payload.text:payload.kind)
-    return (index+1)+' · 正文块'+(snippet?' · '+snippet.replace(/\s+/g,' ').slice(0,48):'')
+    return (index+1)+t(" · 正文块")+(snippet?' · '+snippet.replace(/\s+/g,' ').slice(0,48):'')
   }
   const candidateNodes=(catalog.learning?.base??catalog.base).nodes.filter((item)=>item.subjectId===lecture.subjectId)
   const affected=useMemo(()=>readImpact(catalog,input,sources,chosen,mode==='promote'),[catalog,input,sources,chosen,mode])
@@ -300,9 +310,9 @@ function StructureSheet({catalog,lecture,input,defaultSlot,dismiss,commit}:Sheet
     } catch(error){setMessage(explainError(error))}
   }
   async function importData(value?:File) {
-    if(!value||!window.confirm('将此文件的个人知识修改导入当前浏览器？')) return
+    if(!value||!window.confirm(t("将此文件的个人知识修改导入当前浏览器？"))) return
     try {
-      if(value.size>8*1024*1024) throw new Error('备份超过 8 MB。')
+      if(value.size>8*1024*1024) throw new Error(t("备份超过 8 MB。"))
       await courseRepository.importEdits(await value.text())
       setMessage('已导入。目录将显示可应用的个人修改。')
     } catch(error){setMessage(explainError(error))}
@@ -318,78 +328,81 @@ function StructureSheet({catalog,lecture,input,defaultSlot,dismiss,commit}:Sheet
       if(result.ok) dismiss()
       else {setBusy(false);setMessage(result.reason)}
     }}>
-      <header><h2 id="structure-sheet-title">{input.kind==='history'?'结构历史与备份':names[input.kind]}</h2>
-        <button type="button" className="structure-icon" title="关闭" aria-label="关闭结构操作" disabled={busy} onClick={dismiss}><X size={18}/></button>
+      <header><h2 id="structure-sheet-title">{input.kind==='history'?t("结构历史与备份"):t(names[input.kind])}</h2>
+        <div className="structure-sheet-actions">
+          <LanguageToggle />
+          <button type="button" className="structure-icon" title={t("关闭")} aria-label={t("关闭结构操作")} disabled={busy} onClick={dismiss}><X size={18}/></button>
+        </div>
       </header>
       {node&&input.kind!=='history'&&<p>{node.title}</p>}
-      {needsTitle&&<label>新单元标题<input required maxLength={200} value={title} onChange={(event)=>setTitle(event.currentTarget.value)}/></label>}
-      {pickPosition&&<fieldset><legend>插入位置</legend>
-        <label>讲次<select value={slot.lecture} onChange={(event)=>setSlot({lecture:event.currentTarget.value})}>
+      {needsTitle&&<label>{t("新单元标题")}<input required maxLength={200} value={title} onChange={(event)=>setTitle(event.currentTarget.value)}/></label>}
+      {pickPosition&&<fieldset><legend>{t("插入位置")}</legend>
+        <label>{t("讲次")}<select value={slot.lecture} onChange={(event)=>setSlot({lecture:event.currentTarget.value})}>
           {[...catalog.lectures.values()].filter((item)=>item.lecture.subjectId===lecture.subjectId).map(({lecture})=>
             <option key={lecture.id} value={lecture.id}>{lecture.title}</option>)}
         </select></label>
-        <label>父节点<select value={slot.parent??''} onChange={(event)=>setSlot({...slot,parent:event.currentTarget.value||undefined,before:undefined})}>
-          <option value="">讲次根目录</option>
+        <label>{t("父节点")}<select value={slot.parent??''} onChange={(event)=>setSlot({...slot,parent:event.currentTarget.value||undefined,before:undefined})}>
+          <option value="">{t("讲次根目录")}</option>
           {candidateNodes.filter((item)=>catalog.view.lectureFor(item.id)?.id===slot.lecture)
             .filter((item)=>input.kind!=='move'||!nodeTrail(catalog.view,item.id).includes(input.id??''))
             .map((item)=><option key={item.id} value={item.id}>{'　'.repeat(Math.min(8,nodeTrail(catalog.view,item.id).length-1))}{item.title}</option>)}
         </select></label>
-        <label>混排顺序<select value={slot.before??''} onChange={(event)=>setSlot({...slot,before:event.currentTarget.value||undefined})}>
-          {orderEntries.map((entry,index)=><option value={entry.id} key={entry.id}>在 {chooseLabel(entry,index)} 前</option>)}
-          <option value="">追加到全部条目之后</option>
+        <label>{t("混排顺序")}<select value={slot.before??''} onChange={(event)=>setSlot({...slot,before:event.currentTarget.value||undefined})}>
+          {orderEntries.map((entry,index)=><option value={entry.id} key={entry.id}>{t("在")} {chooseLabel(entry,index)} {t("前")}</option>)}
+          <option value="">{t("追加到全部条目之后")}</option>
         </select></label>
-        <p className="structure-help">{locationName} · 第 {slot.parent?nodeTrail(catalog.view,slot.parent).length+1:1} 层</p>
+        <p className="structure-help">{locationName} {t("· 第")} {slot.parent?nodeTrail(catalog.view,slot.parent).length+1:1} {t("层")}</p>
       </fieldset>}
-      {input.kind==='merge'&&<fieldset><legend>选择要并入目标的单元</legend>
-        <label>查找合并来源<input value={query} onChange={(event)=>setQuery(event.currentTarget.value)}/></label>
-        <label>来源单元<select value={source} onChange={(event)=>setSource(event.currentTarget.value)}>
-          <option value="">选择实际单元</option>{candidateNodes.filter((item)=>item.id!==node?.id&&!sources.includes(item.id)&&
+      {input.kind==='merge'&&<fieldset><legend>{t("选择要并入目标的单元")}</legend>
+        <label>{t("查找合并来源")}<input value={query} onChange={(event)=>setQuery(event.currentTarget.value)}/></label>
+        <label>{t("来源单元")}<select value={source} onChange={(event)=>setSource(event.currentTarget.value)}>
+          <option value="">{t("选择实际单元")}</option>{candidateNodes.filter((item)=>item.id!==node?.id&&!sources.includes(item.id)&&
             (!node||!nodeTrail(catalog.view,node.id).includes(item.id))&&item.title.toLowerCase().includes(query.trim().toLowerCase())).map((item)=>
             <option key={item.id} value={item.id}>{catalog.view.lectureFor(item.id)?.title} · {item.title}</option>)}
         </select></label>
-        <button type="button" disabled={!source} onClick={()=>{setSources([...sources,source]);setSource('')}}><Plus size={16}/>加入合并</button>
-        <ol>{sources.map((id)=><li key={id}>{label(id)} <button type="button" className="structure-icon" title="移除选择"
-          aria-label={'移除 '+label(id)} onClick={()=>setSources(sources.filter((value)=>value!==id))}><X size={14}/></button></li>)}</ol>
-        <p className="structure-help">按选择顺序追加内容。来源单元旧 ID 保留重定向，相关关系重新进入审核。</p>
+        <button type="button" disabled={!source} onClick={()=>{setSources([...sources,source]);setSource('')}}><Plus size={16}/>{t("加入合并")}</button>
+        <ol>{sources.map((id)=><li key={id}>{label(id)} <button type="button" className="structure-icon" title={t("移除选择")}
+          aria-label={t("移除 ")+label(id)} onClick={()=>setSources(sources.filter((value)=>value!==id))}><X size={14}/></button></li>)}</ol>
+        <p className="structure-help">{t("按选择顺序追加内容。来源单元旧 ID 保留重定向，相关关系重新进入审核。")}</p>
       </fieldset>}
-      {input.kind==='split'&&<fieldset><legend>拆到新单元的内容</legend>
+      {input.kind==='split'&&<fieldset><legend>{t("拆到新单元的内容")}</legend>
         {node?.entries.map((entry,index)=><label className="structure-check" key={entry.id}><input type="checkbox"
           checked={chosen.includes(entry.id)} onChange={()=>setChosen(chosen.includes(entry.id)?chosen.filter((id)=>id!==entry.id):[...chosen,entry.id])}/>
           {chooseLabel(entry,index)}</label>)}
-        <p className="structure-help">保留条目的原顺序和 ID。原单元引用继续指向原单元，图谱可检查相关关系。</p>
+        <p className="structure-help">{t("保留条目的原顺序和 ID。原单元引用继续指向原单元，图谱可检查相关关系。")}</p>
       </fieldset>}
-      {input.kind==='delete'&&<fieldset><legend>子节点处理</legend>
-        <label className="structure-check"><input type="radio" name="delete-mode" checked={mode==='subtree'} onChange={()=>setMode('subtree')}/>删除整个子树</label>
-        <label className="structure-check"><input type="radio" name="delete-mode" checked={mode==='promote'} onChange={()=>setMode('promote')}/>提升直接子节点到原位置</label>
-        <p className="structure-help">对比与画布保留原引用位置和个人分析。确实缺失的知识引用会标出原因。</p>
+      {input.kind==='delete'&&<fieldset><legend>{t("子节点处理")}</legend>
+        <label className="structure-check"><input type="radio" name="delete-mode" checked={mode==='subtree'} onChange={()=>setMode('subtree')}/>{t("删除整个子树")}</label>
+        <label className="structure-check"><input type="radio" name="delete-mode" checked={mode==='promote'} onChange={()=>setMode('promote')}/>{t("提升直接子节点到原位置")}</label>
+        <p className="structure-help">{t("对比与画布保留原引用位置和个人分析。确实缺失的知识引用会标出原因。")}</p>
       </fieldset>}
-      {(['merge','split','delete'] as const).some((kind)=>kind===input.kind)&&<section className="structure-impact" aria-label="影响预览">
-        <h3>影响预览</h3>
-        <p>{affected.nodes.length} 个单元 · {affected.blocks} 个直接正文块 · {affected.references} 处正文引用 · {affected.relationships} 条图谱关系</p>
-        <p>{affected.comparisons} 个对比方案 · {affected.cards} 张画布卡片{affected.unknown?' · 部分本地资产暂无法统计':''}</p>
-        {!!affected.nodes.length&&<details><summary>查看涉及的单元</summary><ul>{affected.nodes.map((item,i)=><li key={i}>{item}</li>)}</ul></details>}
-        {!!affected.examples.length&&<details><summary>查看相关引用与个人资产</summary><ul>{affected.examples.map((item,i)=><li key={i}>{item}</li>)}</ul></details>}
+      {(['merge','split','delete'] as const).some((kind)=>kind===input.kind)&&<section className="structure-impact" aria-label={t("影响预览")}>
+        <h3>{t("影响预览")}</h3>
+        <p>{affected.nodes.length} {t("个单元 ·")} {affected.blocks} {t("个直接正文块 ·")} {affected.references} {t("处正文引用 ·")} {affected.relationships} {t("条图谱关系")}</p>
+        <p>{affected.comparisons} {t("个对比方案 ·")} {affected.cards} {t("张画布卡片")}{affected.unknown?t(" · 部分本地资产暂无法统计"):''}</p>
+        {!!affected.nodes.length&&<details><summary>{t("查看涉及的单元")}</summary><ul>{affected.nodes.map((item,i)=><li key={i}>{item}</li>)}</ul></details>}
+        {!!affected.examples.length&&<details><summary>{t("查看相关引用与个人资产")}</summary><ul>{affected.examples.map((item,i)=><li key={i}>{item}</li>)}</ul></details>}
         {input.kind==='merge'&&sources.map((id)=>{
           const added=nodeAt(catalog.view,id)
-          return added&&<details key={id}><summary>{added.title} · {added.entries.length} 个直接条目</summary>
+          return added&&<details key={id}><summary>{added.title} · {added.entries.length} {t("个直接条目")}</summary>
             <ol>{added.entries.map((entry,i)=><li key={entry.id}>{chooseLabel(entry,i)}</li>)}</ol></details>
         })}
-        {input.kind==='split'&&node&&<Link to={'/graph?node='+encodeURIComponent(node.id)}>在图谱中检查原单元</Link>}
+        {input.kind==='split'&&node&&<Link to={'/graph?node='+encodeURIComponent(node.id)}>{t("在图谱中检查原单元")}</Link>}
       </section>}
       {input.kind==='history'&&<>
-        <div className="structure-history-actions"><button type="button" onClick={exportData}>导出个人 JSON</button>
-          <button type="button" onClick={()=>file.current?.click()}>导入个人 JSON</button>
+        <div className="structure-history-actions"><button type="button" onClick={exportData}>{t("导出个人 JSON")}</button>
+          <button type="button" onClick={()=>file.current?.click()}>{t("导入个人 JSON")}</button>
           <input hidden ref={file} type="file" accept=".json,application/json" onChange={(event)=>{
             const selected=event.currentTarget.files?.[0];event.currentTarget.value='';void importData(selected)
           }}/></div>
         <ol className="structure-history">{catalog.structure?.history.map(({action,date},i)=><li key={i}>
-          {description[action.kind]} · {label(action.id)} · {new Date(date).toLocaleString()} · {i<(catalog.structure?.cursor??0)?'已应用':'待重做'}
+          {t(description[action.kind])} · {label(action.id)} · {new Date(date).toLocaleString()} · {i<(catalog.structure?.cursor??0)?t("已应用"):t("待重做")}
         </li>)}</ol>
       </>}
-      {message&&<p role="alert">{message}</p>}
-      {input.kind!=='history'&&<footer><button type="button" onClick={dismiss} disabled={busy}>取消</button>
+      {message&&<p role="alert">{t(message)}</p>}
+      {input.kind!=='history'&&<footer><button type="button" onClick={dismiss} disabled={busy}>{t("取消")}</button>
         <button className="structure-confirm" type="submit" disabled={busy|| (input.kind==='merge'&&!sources.length)
-          ||(input.kind==='split'&&(!chosen.length||chosen.length===node?.entries.length))}>确认{names[input.kind]}</button></footer>}
+          ||(input.kind==='split'&&(!chosen.length||chosen.length===node?.entries.length))}>{t("确认{0}", t(names[input.kind]))}</button></footer>}
     </form>
   </dialog>
 }

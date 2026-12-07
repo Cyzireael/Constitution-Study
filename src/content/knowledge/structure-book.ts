@@ -4,7 +4,7 @@ import { applyPersonalEdits, emptyPersonalEdits, mergePersonalEdits, parsePerson
 import { applyStructure, initialStructure, type LectureRoots, type Slot, type StructureAction } from './structure.ts'
 
 type Phase = { action: StructureAction; date: string; body: PersonalEdits }
-export type StructureBook = { version: 2; revision: number; foundation?: string; initial: PersonalEdits; cursor: number; phases: Phase[] }
+export type StructureBook = { version: 2; revision: number; foundation?: string; initial: PersonalEdits; cursor: number; phases: Phase[]; favorites?: ID[] }
 
 const isObject = (value: unknown): value is Record<string, unknown> => Boolean(value && typeof value==='object' && !Array.isArray(value))
 const isId = (value: unknown): value is string => typeof value==='string' && value.length>0 && value.length<=100
@@ -33,13 +33,15 @@ export function parseStructureBook(raw: string | null): StructureBook {
   }
   if (!isObject(value) || value.version!==2 || typeof value.revision!=='number' || !Number.isSafeInteger(value.revision) || value.revision<0
     || typeof value.cursor!=='number' || !Number.isInteger(value.cursor) || !Array.isArray(value.phases) || value.cursor<0 || value.cursor>value.phases.length
+    || (value.favorites !== undefined && (!Array.isArray(value.favorites) || !value.favorites.every(isId)))
     || (value.phases.length>0 && typeof value.foundation!=='string')) throw new Error('个人结构文件格式无效。')
   const phases = value.phases.map((item: unknown) => {
     if (!isObject(item)||!action(item.action)||typeof item.date!=='string') throw new Error('结构事务记录无效。')
     return { action:item.action,date:item.date,body:decodeBody(item.body) }
   })
   return { version:2,revision:value.revision,cursor:value.cursor,foundation:typeof value.foundation==='string'?value.foundation:undefined,
-    phases,initial:decodeBody(value.initial) }
+    phases,initial:decodeBody(value.initial),
+    ...(value.favorites === undefined ? {} : {favorites:[...new Set(value.favorites as ID[])]}) }
 }
 
 export function replayBook(base: KnowledgeBase, roots: LectureRoots, book: StructureBook, foundation: string) {
@@ -100,11 +102,15 @@ export function saveBookBody(base: KnowledgeBase, roots: LectureRoots, book: Str
 }
 
 export function mergeBooks(current: StructureBook, imported: StructureBook): StructureBook {
+  const {favorites: currentFavorites, ...currentEdits} = current
+  const {favorites: importedFavorites, ...importedEdits} = imported
+  const favorites = [...new Set([...(currentFavorites ?? []), ...(importedFavorites ?? [])])]
+  const kept = favorites.length === (currentFavorites?.length ?? 0) ? current : {...current,favorites}
   if (!imported.phases.length) {
-    if (!imported.initial.units.length) return current
-    return {...current,initial:mergePersonalEdits(current.initial,imported.initial),revision:current.revision+1}
+    if (!imported.initial.units.length) return kept
+    return {...kept,initial:mergePersonalEdits(current.initial,imported.initial),revision:current.revision+1}
   }
-  if (!current.phases.length && !current.initial.units.length) return {...imported,revision:current.revision+1}
-  if (sameBody({...current,revision:0},{...imported,revision:0})) return current
+  if (!current.phases.length && !current.initial.units.length) return {...imported, favorites, revision:current.revision+1}
+  if (sameBody({...currentEdits,revision:0},{...importedEdits,revision:0})) return kept
   throw new Error('导入与当前结构或正文记录有冲突。请导出当前数据，并在独立浏览器中核对导入文件。')
 }

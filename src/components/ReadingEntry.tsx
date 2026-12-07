@@ -1,3 +1,4 @@
+import { useLanguage } from '../core/LanguageContext'
 import { Fragment, createElement, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowUpRight, Pencil } from 'lucide-react'
@@ -30,6 +31,7 @@ function ReadingList({ items, ordered }: { items: ListItem[]; ordered: boolean }
 }
 
 function Body({ block, ...props }: Omit<ReadingProps, 'entry'> & { block: ContentBlock }) {
+  const {t} = useLanguage()
   const payload = block.payload
   if ('markdown' in payload) {
     const personal = block.attribution === 'user' || (props.view as Partial<CourseView>).isPersonalBlock?.(block.id)
@@ -42,18 +44,18 @@ function Body({ block, ...props }: Omit<ReadingProps, 'entry'> & { block: Conten
     case 'list': return <ReadingList items={payload.items} ordered={payload.ordered} />
     case 'image': return <figure><img src={import.meta.env.BASE_URL + payload.assetPath} alt={payload.alt} />
       {payload.caption && <figcaption>{payload.caption}</figcaption>}</figure>
-    case 'table': return <div className="reading-table-scroll" role="region" aria-label="资料表格" tabIndex={0}><table>
+    case 'table': return <div className="reading-table-scroll" role="region" aria-label={t("资料表格")} tabIndex={0}><table>
       <thead><tr>{payload.headers.map((heading, i) => <th key={i} scope="col">{renderInline(heading, 'header')}</th>)}</tr></thead>
       <tbody>{payload.rows.map((row, i) => <tr key={i}>{row.map((cell, j) => <td key={j}>{renderInline(cell, 'cell')}</td>)}</tr>)}</tbody>
     </table></div>
     case 'reference': {
       const target = props.view.resolveReference(block.id)
-      if (!target) return <p role="status">{payload.label ? payload.label + ' · ' : ''}引用目标当前不可阅读。</p>
-      const label = payload.label ?? (target.kind === 'node' ? target.value.title : '查看被引用内容')
+      if (!target) return <p role="status">{payload.label ? payload.label + ' · ' : ''}{t("引用目标当前不可阅读。")}</p>
+      const label = payload.label ?? (target.kind === 'node' ? target.value.title : t("查看被引用内容"))
       const link = <Link className="reading-reference-link" to={props.referenceHref(payload.target)}>
-        {payload.display === 'link' ? renderInline(label, 'reference') : '跳转到原处'} <ArrowUpRight size={14} aria-hidden="true" />
+        {payload.display === 'link' ? renderInline(label, 'reference') : t("跳转到原处")} <ArrowUpRight size={14} aria-hidden="true" />
       </Link>
-      const review = payload.targetState === 'review' && <small className="reading-personal-mark">合并后指向新单元</small>
+      const review = payload.targetState === 'review' && <small className="reading-personal-mark">{t("合并后指向新单元")}</small>
       return payload.display === 'link' ? <>{link}{review}</> : <details className="reading-reference">
         <summary>{renderInline(label, 'summary')}{review}</summary>
         <div className="reading-reference-body">{link}
@@ -92,6 +94,7 @@ function readingEntries(entries: Entry[], props: Omit<ReadingProps, 'entry'>) {
 }
 
 export function ReadingEntry({ entry, content, ...props }: ReadingProps & { content?: ReactNode }) {
+  const {t} = useLanguage()
   const [editing,setEditing] = useState(() => !!props.editable && !props.preview && bodyDrafts.has(draftKey(props.anchorPrefix,entry.id)))
   const trigger = useRef<HTMLButtonElement>(null)
   const readScroll = useRef<number | undefined>(undefined)
@@ -104,9 +107,9 @@ export function ReadingEntry({ entry, content, ...props }: ReadingProps & { cont
       <div className="reading-node-heading" id={anchor} data-reading-anchor={props.preview ? undefined : entry.id} data-reading-position={props.preview ? undefined : node.id}>
         {createElement(`h${Math.min(6, props.depth + 2)}`, {}, node.title)}
         {!props.preview && <div className="reading-node-actions">
-          <Link to={props.unitHref(node.id)} aria-label={`独立阅读 ${node.title}`} title="独立阅读"><ArrowUpRight size={17} /></Link>
+          <Link to={props.unitHref(node.id)} aria-label={t("独立阅读 {0}", node.title)} title={t("独立阅读")}><ArrowUpRight size={17} /></Link>
           {props.editable && <button ref={trigger} className="reading-edit-trigger" type="button" aria-expanded={editing}
-            aria-label={`编辑 ${node.title} 的正文`} title="编辑此单元正文" onClick={() => {
+            aria-label={t("编辑 {0} 的正文", node.title)} title={t("编辑此单元正文")} onClick={() => {
               readScroll.current = trigger.current?.closest('.reading-pane')?.scrollTop
               setEditing(true)
             }}><Pencil size={14} strokeWidth={1.7} aria-hidden="true" /></button>}

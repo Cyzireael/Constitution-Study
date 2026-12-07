@@ -1,9 +1,10 @@
+import { useLanguage } from '../core/LanguageContext'
 import { useEffect, useMemo, useRef, useState, type PointerEvent, type RefObject } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowUpRight } from 'lucide-react'
 import type { ID } from '../content/knowledge/model'
 import { entryReadingHref, type CourseView } from '../content/knowledge/course-catalog'
-import { cardHeight, cardLabels, cardTitle, cardWidth, cardsInRect, edgePath, groupBounds, nodeAtIfAvailable,
+import { cardHeight, cardLabels, cardWidth, cardsInRect, edgePath, groupBounds, nodeAtIfAvailable,
   rectBetween, worldPoint, zoomAt, type Camera, type Point, type TopicBoard } from '../content/knowledge/topic-canvas'
 
 type Drag = { pointer: number; start: Point } & (
@@ -26,6 +27,7 @@ type Props = {
 }
 
 export function TopicCanvasSurface({ board, view, surface, selection, selectedGroup, mode, select, moveCards, saveCamera, onRead }: Props) {
+  const {t} = useLanguage()
   const drag = useRef<Drag | null>(null)
   const cameraRef = useRef(board.camera)
   const callbacks = useRef({ saveCamera })
@@ -109,7 +111,7 @@ export function TopicCanvasSurface({ board, view, surface, selection, selectedGr
     if (operation.kind === 'pan' && clicked) select([])
   }
 
-  return <div ref={surface} className="topic-surface" data-mode={mode} tabIndex={0} aria-label="专题无限画布"
+  return <div ref={surface} className="topic-surface" data-mode={mode} tabIndex={0} aria-label={t("专题无限画布")}
     style={{ backgroundSize: `${24 * camera.scale}px ${24 * camera.scale}px`, backgroundPosition: `${camera.x}px ${camera.y}px` }}
     onPointerDown={(event) => start(event, event.button === 1 ? 'pan' : event.shiftKey || mode === 'select' ? 'select' : 'pan')}
     onPointerMove={(event) => { if (drag.current?.pointer === event.pointerId) setDraft(point(event)) }}
@@ -145,13 +147,13 @@ export function TopicCanvasSurface({ board, view, surface, selection, selectedGr
     </svg>
     <div className="topic-world" style={{ transform: `translate(${camera.x}px, ${camera.y}px) scale(${camera.scale})` }}>
       {cards.map((card) => {
-        const name = cardTitle(card, view)
         const node = card.kind === 'knowledge' ? nodeAtIfAvailable(view, card.nodeId) : undefined
+        const name = card.kind === 'knowledge' ? node?.title ?? t('知识节点不可用') : card.title
         const selected = selection.includes(card.id)
         return <article key={card.id} className="topic-card" data-topic-card={card.id} data-kind={card.kind} data-selected={selected}
           style={{ left: card.x, top: card.y, width: cardWidth, height: cardHeight }}
           onPointerDown={(event) => event.stopPropagation()}>
-          <button type="button" className="topic-card-grip" title={name} aria-label={`选取或拖动 ${name}`}
+          <button type="button" className="topic-card-grip" title={name} aria-label={t("选取或拖动 {0}", name)}
             onPointerDown={(event) => {
               const ids = event.shiftKey ? (selected ? selection.filter((id) => id !== card.id) : [...selection, card.id])
                 : selected ? selection : [card.id]
@@ -159,15 +161,15 @@ export function TopicCanvasSurface({ board, view, surface, selection, selectedGr
               start(event, 'move', ids)
             }} onKeyDown={(event) => {
               if (event.key === ' ' || event.key === 'Enter') { event.preventDefault(); select([card.id]) }
-            }}><small>{cardLabels[card.kind]}</small><strong>{name}</strong></button>
-          <div className="topic-card-text">{card.kind === 'knowledge' && !node && <p className="topic-unavailable">原节点暂不可用，个人分析仍保留。</p>}
+            }}><small>{t(cardLabels[card.kind])}</small><strong>{name}</strong></button>
+          <div className="topic-card-text">{card.kind === 'knowledge' && !node && <p className="topic-unavailable">{t("原节点暂不可用，个人分析仍保留。")}</p>}
             {card.text && <p>{card.text}</p>}</div>
           {node && view && <Link className="topic-open-source" to={entryReadingHref(view, { kind: 'node', id: node.id })}
-            onClick={() => onRead(view.lectureFor(node.id)?.courseId)}>{view.lectureFor(node.id)?.title} · 原知识单元 <ArrowUpRight size={13} /></Link>}
+            onClick={() => onRead(view.lectureFor(node.id)?.courseId)}>{view.lectureFor(node.id)?.title} {t("· 原知识单元")} <ArrowUpRight size={13} /></Link>}
         </article>
       })}
     </div>
     {selectionRect && <div className="topic-marquee" style={{ left: selectionRect.x, top: selectionRect.y, width: selectionRect.width, height: selectionRect.height }} />}
-    {!cards.length && <p className="topic-empty-canvas">从右侧添加知识引用或卡片，以此展开专题。</p>}
+    {!cards.length && <p className="topic-empty-canvas">{t("从右侧添加知识引用或卡片，以此展开专题。")}</p>}
   </div>
 }

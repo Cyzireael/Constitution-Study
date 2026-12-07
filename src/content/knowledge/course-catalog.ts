@@ -7,7 +7,7 @@ import type { createReleaseView } from './release-view.ts'
 import { nodeTrail } from './reading.ts'
 
 export type CourseView = KnowledgeView & { lectureFor(id: ID): Lecture | undefined; isPersonalBlock?(id: ID): boolean; resolveNodeId?(id: ID): ID | undefined }
-export type Catalog = ReturnType<typeof createCourseCatalog> & { learning?: ReturnType<typeof createReleaseView>; structure?: {
+export type Catalog = ReturnType<typeof createCourseCatalog> & { favorites?: readonly ID[]; learning?: ReturnType<typeof createReleaseView>; structure?: {
   state:StructureState; revision:number; cursor:number; history:{action:StructureAction;date:string}[];
   heldBodyCount:number; undoHoldsBody:boolean; problem:string; originalRelations:KnowledgeBase['relations'];
 } }
