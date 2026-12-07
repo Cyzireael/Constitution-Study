@@ -1,0 +1,327 @@
+@font-face {
+  font-family: 'Instrument Serif';
+  src: url('../assets/editorial-fonts/instrument-serif.woff2?inline') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Noto Serif SC Editorial';
+  src: url('../assets/editorial-fonts/noto-serif-sc.woff2?inline') format('woff2');
+  font-weight: 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'DM Sans';
+  src: url('../assets/editorial-fonts/dm-sans.woff2?inline') format('woff2');
+  font-weight: 400 650;
+  font-display: swap;
+}
+
+.editorial-home {
+  /* Keep the license with the inlined font binaries in the production stylesheet. */
+  --editorial-font-license: "Copyright 2022 The Instrument Serif Project Authors (https://github.com/Instrument/instrument-serif)\a \
+Copyright 2012 Google Inc. All Rights Reserved.\a \
+Copyright 2014 The DM Sans Project Authors (https://github.com/googlefonts/dm-fonts)\a \
+\a \
+This Font Software is licensed under the SIL Open Font License, Version 1.1.\a \
+This license is copied below, and is also available with a FAQ at:\a \
+https://scripts.sil.org/OFL\a \
+\a \
+\a \
+-----------------------------------------------------------\a \
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007\a \
+-----------------------------------------------------------\a \
+\a \
+PREAMBLE\a \
+The goals of the Open Font License (OFL) are to stimulate worldwide\a \
+development of collaborative font projects, to support the font creation\a \
+efforts of academic and linguistic communities, and to provide a free and\a \
+open framework in which fonts may be shared and improved in partnership\a \
+with others.\a \
+\a \
+The OFL allows the licensed fonts to be used, studied, modified and\a \
+redistributed freely as long as they are not sold by themselves. The\a \
+fonts, including any derivative works, can be bundled, embedded, \a \
+redistributed and/or sold with any software provided that any reserved\a \
+names are not used by derivative works. The fonts and derivatives,\a \
+however, cannot be released under any other type of license. The\a \
+requirement for fonts to remain under this license does not apply\a \
+to any document created using the fonts or their derivatives.\a \
+\a \
+DEFINITIONS\a \
+\"Font Software\" refers to the set of files released by the Copyright\a \
+Holder(s) under this license and clearly marked as such. This may\a \
+include source files, build scripts and documentation.\a \
+\a \
+\"Reserved Font Name\" refers to any names specified as such after the\a \
+copyright statement(s).\a \
+\a \
+\"Original Version\" refers to the collection of Font Software components as\a \
+distributed by the Copyright Holder(s).\a \
+\a \
+\"Modified Version\" refers to any derivative made by adding to, deleting,\a \
+or substituting -- in part or in whole -- any of the components of the\a \
+Original Version, by changing formats or by porting the Font Software to a\a \
+new environment.\a \
+\a \
+\"Author\" refers to any designer, engineer, programmer, technical\a \
+writer or other person who contributed to the Font Software.\a \
+\a \
+PERMISSION & CONDITIONS\a \
+Permission is hereby granted, free of charge, to any person obtaining\a \
+a copy of the Font Software, to use, study, copy, merge, embed, modify,\a \
+redistribute, and sell modified and unmodified copies of the Font\a \
+Software, subject to the following conditions:\a \
+\a \
+1) Neither the Font Software nor any of its individual components,\a \
+in Original or Modified Versions, may be sold by itself.\a \
+\a \
+2) Original or Modified Versions of the Font Software may be bundled,\a \
+redistributed and/or sold with any software, provided that each copy\a \
+contains the above copyright notice and this license. These can be\a \
+included either as stand-alone text files, human-readable headers or\a \
+in the appropriate machine-readable metadata fields within text or\a \
+binary files as long as those fields can be easily viewed by the user.\a \
+\a \
+3) No Modified Version of the Font Software may use the Reserved Font\a \
+Name(s) unless explicit written permission is granted by the corresponding\a \
+Copyright Holder. This restriction only applies to the primary font name as\a \
+presented to the users.\a \
+\a \
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font\a \
+Software shall not be used to promote, endorse or advertise any\a \
+Modified Version, except to acknowledge the contribution(s) of the\a \
+Copyright Holder(s) and the Author(s) or with their explicit written\a \
+permission.\a \
+\a \
+5) The Font Software, modified or unmodified, in part or in whole,\a \
+must be distributed entirely under this license, and must not be\a \
+distributed under any other license. The requirement for fonts to\a \
+remain under this license does not apply to any document created\a \
+using the Font Software.\a \
+\a \
+TERMINATION\a \
+This license becomes null and void if any of the above conditions are\a \
+not met.\a \
+\a \
+DISCLAIMER\a \
+THE FONT SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND,\a \
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF\a \
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT\a \
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE\a \
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,\a \
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL\a \
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING\a \
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM\a \
+OTHER DEALINGS IN THE FONT SOFTWARE.";
+  --editorial-display-font: 'Instrument Serif', Georgia, serif;
+  --editorial-heading-font: 'Noto Serif SC Editorial', var(--serif);
+  --editorial-label-font: 'DM Sans', 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', sans-serif;
+  container-type: inline-size;
+  max-width: 1420px;
+  margin-inline: auto;
+  color: var(--text-body);
+}
+.editorial-cover {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template:
+    "heading art" 1fr
+    "action art" 1fr / minmax(0, 0.85fr) minmax(0, 1.15fr);
+  align-items: center;
+  gap: clamp(16px, 2cqi, 30px);
+  min-height: clamp(340px, 36cqi, 470px);
+  padding: clamp(22px, 4cqi, 58px);
+  background: var(--editorial-cover-background);
+  color: var(--on-sidebar);
+}
+.editorial-cover-folds {
+  position: absolute;
+  inset: 0 0 0 auto;
+  z-index: -1;
+  width: 32%;
+  pointer-events: none;
+}
+.editorial-cover-folds::before,
+.editorial-cover-folds::after,
+.editorial-cover-folds > span {
+  position: absolute;
+  inset: 0;
+  display: block;
+  content: '';
+}
+.editorial-cover-folds::before {
+  background: color-mix(in srgb, var(--editorial-cover-background) 74%, var(--editorial-cover-accent));
+  clip-path: polygon(72% 0, 100% 0, 100% 100%, 0 100%);
+}
+.editorial-cover-folds > span {
+  background: var(--editorial-cover-accent);
+  clip-path: polygon(84% 0, 100% 0, 100% 100%, 14% 100%);
+}
+.editorial-cover-folds::after {
+  background: color-mix(in srgb, var(--editorial-cover-accent) 40%, var(--on-sidebar));
+  clip-path: polygon(100% 19%, 100% 100%, 44% 100%);
+}
+.editorial-cover-heading {
+  grid-area: heading;
+  align-self: end;
+}
+.editorial-cover-heading > span {
+  display: block;
+  width: fit-content;
+  border-block-end: 1px solid var(--brand-mark-color);
+  padding-block-end: 8px;
+  color: var(--brand-mark-color);
+  font: 500 12px/1.35 var(--editorial-label-font);
+  letter-spacing: .12em;
+}
+.editorial-cover h1 {
+  margin: 14px 0 0;
+  font: 500 clamp(32px, 6cqi, 78px)/1.12 var(--editorial-heading-font);
+  overflow-wrap: anywhere;
+}
+.editorial-cover-art {
+  grid-area: art;
+  justify-self: start;
+  width: 234px;
+  max-width: 100%;
+  height: auto;
+  image-rendering: pixelated;
+}
+.editorial-cover-link {
+  grid-area: action;
+  align-self: start;
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 18px;
+  border-block-end: 1px solid var(--editorial-cover-accent);
+  padding: 3px 0 6px;
+  font: 500 14px/1.4 var(--editorial-label-font);
+}
+.editorial-cover-link:hover { color: var(--editorial-cover-accent); }
+.editorial-cover-link:focus-visible { outline-color: var(--editorial-cover-accent); }
+
+@container (min-width: 860px) {
+  .editorial-cover-art { width: 312px; }
+}
+
+.editorial-index {
+  display: grid;
+  grid-template-columns: 1.6fr 1fr 1fr;
+  background: var(--editorial-index-background);
+  margin: 0;
+  border-block-end: 1px solid var(--editorial-rule);
+}
+.editorial-index > div {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: clamp(15px, 2cqi, 27px) clamp(10px, 2.4cqi, 34px) clamp(17px, 2cqi, 27px);
+  min-width: 0;
+}
+.editorial-index > div + div { border-inline-start: 1px solid var(--editorial-rule); }
+.editorial-index dt {
+  font: 500 clamp(11px, 1.35cqi, 14px)/1.35 var(--editorial-label-font);
+  color: var(--editorial-secondary-text);
+  overflow-wrap: anywhere;
+}
+.editorial-index dd {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 6px 0 0;
+  font: 400 clamp(34px, 7.1cqi, 96px)/.94 var(--editorial-display-font);
+  letter-spacing: -.015em;
+  white-space: nowrap;
+  font-variant-numeric: lining-nums;
+}
+.editorial-index > div:first-child dd { font-size: clamp(44px, 9.7cqi, 132px); }
+.editorial-index small {
+  font: 400 12px/1.2 var(--editorial-label-font);
+  letter-spacing: normal;
+  color: var(--editorial-secondary-text);
+}
+
+.editorial-paths {
+  padding: clamp(17px, 2.7cqi, 40px) clamp(14px, 3cqi, 44px);
+  background: var(--editorial-path-background);
+}
+.editorial-paths h2 {
+  margin: 0 0 16px;
+  font: 500 clamp(24px, 3.1cqi, 44px)/1.14 var(--editorial-heading-font);
+}
+.editorial-home:lang(en) .editorial-paths h2 {
+  font-family: var(--editorial-display-font);
+  font-weight: 400;
+}
+.editorial-paths ol {
+  display: grid;
+  grid-template-columns: minmax(0, 1.28fr) minmax(0, 1fr);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-block: 1px solid var(--editorial-rule);
+}
+.editorial-paths li:first-child { grid-row: span 2; border-inline-end: 1px solid var(--editorial-rule); }
+.editorial-paths li:nth-child(2) { border-block-end: 1px solid var(--editorial-rule); }
+.editorial-paths a {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: clamp(9px, 1.6cqi, 22px);
+  height: 100%;
+  padding: clamp(14px, 1.8cqi, 24px);
+}
+.editorial-paths a:hover, .editorial-paths a:focus-visible {
+  background: color-mix(in srgb, var(--selection-background) 48%, var(--editorial-path-background));
+}
+.editorial-paths a:active {
+  background: var(--selection-background);
+}
+.editorial-paths a:focus-visible { outline-color: var(--text-body); outline-offset: -3px; }
+.editorial-paths a > svg { align-self: start; }
+.editorial-path-number { font: 400 clamp(38px, 5.1cqi, 72px)/1 var(--editorial-display-font); }
+.editorial-paths li:first-child .editorial-path-number { font-size: clamp(55px, 8.6cqi, 120px); }
+.editorial-paths h3 {
+  margin: 0;
+  font: 500 clamp(16px, 1.8cqi, 25px)/1.3 var(--editorial-heading-font);
+}
+.editorial-home:lang(en) .editorial-paths h3 {
+  font-family: var(--editorial-label-font);
+  font-weight: 650;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .editorial-paths a > svg { transition: transform 160ms ease-out; }
+  .editorial-paths a:hover > svg { transform: translate(2px, -2px); }
+}
+.editorial-paths p { margin: 3px 0 0; color: var(--editorial-secondary-text); font-size: 13px; line-height: 1.5; }
+
+.site-footer .editorial-signature {
+  border-inline-start: 1px solid var(--line);
+  padding-inline-start: 9px;
+  color: var(--text-body);
+  font: 600 12px var(--serif);
+  letter-spacing: .12em;
+}
+@container (max-width: 620px) {
+  .editorial-cover {
+    grid-template:
+      "heading" auto
+      "art" auto
+      "action" auto / minmax(0, 1fr);
+    min-height: 0;
+  }
+  .editorial-cover-folds { width: 30%; }
+  .editorial-cover-folds::before { clip-path: polygon(100% 18%, 100% 100%, 0 100%); }
+  .editorial-cover-folds > span { clip-path: polygon(100% 30%, 100% 100%, 17% 100%); }
+  .editorial-cover-folds::after { clip-path: polygon(100% 48%, 100% 100%, 48% 100%); }
+  .editorial-cover-art { width: 156px; justify-self: center; }
+  .editorial-cover h1 { margin-block-start: 10px; }
+  .editorial-paths ol { grid-template-columns: minmax(0, 1fr); }
+  .editorial-paths li:first-child { grid-row: auto; border-inline-end: 0; border-block-end: 1px solid var(--editorial-rule); }
+  .editorial-paths a { grid-template-columns: 3.4rem minmax(0, 1fr) auto; padding-inline: 3px; }
+  .editorial-paths li:first-child .editorial-path-number, .editorial-path-number { font-size: 44px; }
+  .editorial-index dd { gap: 5px; }
+}

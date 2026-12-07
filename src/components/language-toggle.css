@@ -1,0 +1,18 @@
+.language-toggle {
+  display: inline-flex; align-items: center; flex: none; padding: 2px; gap: 2px;
+  border: 1px solid var(--line); border-radius: var(--radius-control, 5px); background: var(--surface);
+}
+.language-toggle button {
+  min-width: 25px; min-height: 24px; border: 0; padding: 2px 4px; border-radius: 3px;
+  font-size: 11px; line-height: 1; color: var(--text-body); background: transparent; cursor: pointer;
+}
+.language-toggle button[aria-pressed=true] { color: var(--on-primary); background: var(--primary); }
+html[lang=en] .nav-link span { overflow-wrap: anywhere; }
+html[lang=en] .reading-segments .reading-control { white-space: normal; line-height: 1.15; }
+html[lang=en] .topbar { gap: 8px; flex-wrap: wrap; }
+.topbar-actions { min-width: 0; flex-wrap: wrap; }
+.course-search-header-actions, .structure-sheet-actions { display: flex; align-items: center; gap: 8px; }
+@media (max-width: 520px) {
+  .topbar-actions .local-badge { display: none; }
+  .topbar-actions :is(.course-search-open kbd,.theme-trigger span) { display: none; }
+}

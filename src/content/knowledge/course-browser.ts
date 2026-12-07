@@ -8,6 +8,7 @@ import { resolveStructureId,structureIndex,type LectureRoots,type StructureActio
 import { createReleaseView } from './release-view'
 import { restoreReleaseBook } from './release-compat'
 import release from '../../../production-knowledge.json'
+import { setFavoriteIds } from './favorites'
 import { withStructureDraftGuard } from './body-drafts'
 
 async function loadResource(endpoint: string): Promise<unknown> {
@@ -63,7 +64,7 @@ async function loadCurrent() {
   const { data,state,changed } = replay
   const view = createKnowledgeView(data)
   const index = structureIndex(data,state.roots)
-  const result: Catalog = { ...official,base:data,
+  const result: Catalog = { ...official,base:data,favorites:book.favorites,
     lectures:new Map([...official.lectures].map(([id,entry])=>[id,{...entry,roots:state.roots.get(id)?.roots ?? []}])),
     structure:{ state,revision:book.revision,cursor:book.cursor,history:book.phases.map(({action,date})=>({action,date})),
       heldBodyCount:book.phases.slice(book.cursor).reduce((count,phase)=>count+phase.body.units.length,0),
@@ -161,6 +162,21 @@ export const courseRepository = {
     return withStructureDraftGuard(() => writePersonal((catalog,book,signature)=>
       commitStructure(catalog.base,roots(catalog),book,signature,operation,revision,new Date().toISOString())))
   },
+  async setFavorite(id: ID, on: boolean) {
+    if (!navigator.locks) throw new Error('当前浏览器无法安全保存收藏。')
+    await navigator.locks.request(personalOverlayKey, async () => {
+      const current = await loadCurrent()
+      const book = parseStructureBook(current.raw)
+      const favorites = book.favorites ?? []
+      const view = current.result.learning?.view ?? current.result.view
+      const next = setFavoriteIds(favorites,id,on,entry => view.resolveNodeId?.(entry))
+      if (next === favorites) return
+      if (localStorage.getItem(personalOverlayKey) !== current.raw) throw new Error('个人数据刚刚更新，请重试。')
+      localStorage.setItem(personalOverlayKey,JSON.stringify({...book,favorites:next}))
+      effective = undefined
+      notify()
+    })
+  },
   exportEdits() {
     return localStorage.getItem(personalOverlayKey) ?? JSON.stringify(parseStructureBook(null))
   },
@@ -168,6 +184,7 @@ export const courseRepository = {
     const imported = parseStructureBook(raw)
     return withStructureDraftGuard(() => writePersonal(async (catalog,book,signature)=>{
       const next = mergeBooks(book,await restoreReleaseBook(catalog.base,imported,release,digest))
+      if (next.initial === book.initial && next.phases === book.phases) return next
       const before = replayBook(catalog.base,roots(catalog),book,signature)
       const validation = replayBook(catalog.base,roots(catalog),next,signature)
       if (validation.problem && next.foundation===signature) throw new Error(validation.problem)

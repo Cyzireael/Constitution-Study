@@ -183,9 +183,22 @@
   --migration-notice-border-left: var(--palette-border-strong, #a5b9ad);
   --migration-notice-background: var(--palette-subtle, #f2f6f3);
   --migration-notice-color: var(--palette-secondary, #60776c);
+  /* Editorial home uses the active palette. */
+  --editorial-cover-background: var(--palette-sidebar, var(--primary));
+  --editorial-cover-accent: var(--palette-book-back, var(--brand-mark-color));
+  --editorial-index-background: color-mix(in srgb, var(--welcome-panel-background) 65%, var(--surface));
+  --editorial-path-background: var(--surface);
+  --editorial-secondary-text: var(--palette-secondary, color-mix(in srgb, var(--text-muted) 64%, var(--text-body)));
+  --editorial-rule: color-mix(in srgb, var(--border-default) 72%, var(--text-body));
   --on-primary: var(--palette-on-primary, #fff);
   --on-sidebar: var(--palette-sidebar-heading, #fff);
   --radius-card: 7px; --radius-control: 5px; --panel-shadow: none;
   --theme-menu-shadow: 0 14px 38px #142d3b24;
   --sidebar-decoration: none; --hero-decoration: none; --topbar-decoration: none;
+}
+
+:root[data-theme='default'] .editorial-home {
+  --editorial-cover-background: var(--primary);
+  --editorial-cover-accent: var(--brand-mark-color);
+  --editorial-index-background: var(--welcome-panel-background);
 }

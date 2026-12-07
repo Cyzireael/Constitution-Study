@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import type { ContentBlock, KnowledgeBase } from '../src/content/knowledge/model.ts'
+import { favoriteRows, setFavoriteIds } from '../src/content/knowledge/favorites.ts'
+import { registeredLectures } from '../src/content/knowledge/course-registry.ts'
 import { createKnowledgeView } from '../src/content/knowledge/repository.ts'
 import { commitStructure,mergeBooks,parseStructureBook,replayBook,saveBookBody } from '../src/content/knowledge/structure-book.ts'
 import { applyStructure,initialStructure,projectStructureRelations,resolveStructureId,structureIndex,type LectureRoots } from '../src/content/knowledge/structure.ts'
@@ -112,4 +114,50 @@ test('undo restores deleted nodes, live references, and confirmed graph status f
   const restored=replayBook(base,roots,undone,'sha')
   assert.equal(createKnowledgeView(restored.data).resolveReference('external')?.value.id,'child')
   assert.equal(restored.data.relations.find(({id})=>id==='edge')?.status,'confirmed')
+})
+
+test('favorites follow stable IDs across a rename, lecture move and merge, and retain unavailable records', () => {
+  const base = fixture()
+  let current = applyStructure(base,initialStructure(roots),{kind:'move',id:'child',slot:{lecture:'two'}})
+  current = applyStructure(current.data,current.state,{kind:'rename',id:'child',title:'Moved'})
+  function view() {
+    const state = current.state
+    const read = createKnowledgeView(current.data)
+    const index = structureIndex(current.data,state.roots)
+    const resolve = (id:string) => resolveStructureId(state,id)
+    return {...read,
+      resolveEntry(entry: KnowledgeBase['nodes'][number]['entries'][number]) {
+        const id = entry.kind==='node' ? resolve(entry.id) : entry.id
+        return id ? read.resolveEntry({...entry,id}) : undefined
+      },
+      resolveNodeId:resolve,
+      lectureFor: (id:string) => registeredLectures[index.lectures.get(id)==='two'?1:0],
+    }
+  }
+  const ids = ['child','missing']
+  const [moved, missing] = favoriteRows(ids,view())
+  assert.equal(moved.node?.title,'Moved')
+  assert.equal(moved.lecture?.id,'lecture-02')
+  assert.equal(missing.node,undefined)
+  current = applyStructure(current.data,current.state,{kind:'merge',id:'other',sources:['child']})
+  assert.deepEqual(favoriteRows([...ids,'other'],view()).map(row=>row.node?.id),['other',undefined])
+  assert.deepEqual(setFavoriteIds(ids,'other',false,view().resolveNodeId),['missing'])
+  assert.equal(setFavoriteIds(ids,'other',true,view().resolveNodeId),ids)
+  current = applyStructure(current.data,current.state,{kind:'delete',id:'other',promote:false})
+  assert.deepEqual(favoriteRows(ids,view()).map(row=>row.id),ids)
+  assert.equal(favoriteRows(ids,view())[0].node,undefined)
+})
+
+test('favorites round-trip in the existing backup format and merge independently of structure history', () => {
+  const empty = parseStructureBook(null)
+  const journal = commitStructure(fixture(),roots,empty,'signature',{kind:'rename',id:'child',title:'Edited'},0,date)
+  const local = {...journal,favorites:['child']}
+  const remote = parseStructureBook(JSON.stringify({...journal,favorites:['other','other','missing']}))
+  const merged = mergeBooks(local,remote)
+  assert.deepEqual(merged.favorites,['child','other','missing'])
+  assert.equal(merged.revision,local.revision)
+  assert.deepEqual(merged.phases,journal.phases)
+  assert.deepEqual(parseStructureBook(JSON.stringify(merged)),merged)
+  assert.equal(mergeBooks(merged,empty),merged)
+  assert.throws(()=>parseStructureBook(JSON.stringify({...merged,favorites:[{}]})),/格式无效/)
 })

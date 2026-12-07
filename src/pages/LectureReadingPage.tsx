@@ -1,3 +1,4 @@
+import { useLanguage } from '../core/LanguageContext'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { AlignLeft, BookOpen, Check, ChevronDown, Columns3, FileText, LocateFixed, Network } from 'lucide-react'
@@ -10,10 +11,12 @@ import type { Tab } from '../content/knowledge/workspace'
 import { nodeAt, nodeTrail, readingDestination } from '../content/knowledge/reading'
 import type { Entry, ID } from '../content/knowledge/model'
 import { StructureDirectory } from '../components/StructureDirectory'
+import { ReadingFavorites } from '../components/ReadingFavorites'
 import { ReadingEntry } from '../components/ReadingEntry'
 import '../styles/lecture-reading.css'
 
 export function LectureReadingPage() {
+  const {t} = useLanguage()
   const { subject, setSubject } = useSubject()
   const { lectureId } = useParams()
   const destination = lectureId ? lectureFromPath(`/course/${lectureId}`) : undefined
@@ -21,22 +24,23 @@ export function LectureReadingPage() {
     if (destination && subject.subjectId !== destination.courseId) setSubject(destination.courseId)
   }, [destination, setSubject, subject.subjectId])
   if (lectureId && !registeredLectures.some(({ id }) => id === lectureId)) {
-    return <div className="empty-panel"><h1>讲次未登记</h1><Link to={firstLecture.path}>返回课程阅读</Link></div>
+    return <div className="empty-panel"><h1>{t("讲次未登记")}</h1><Link to={firstLecture.path}>{t("返回课程阅读")}</Link></div>
   }
   if (!lectureId && !registeredLectures.some(({ courseId }) => courseId === subject.subjectId)) {
-    return <div className="empty-panel"><h1>课程阅读</h1><p>当前学科暂无可阅读讲次，请通过学科切换选择已登记的课程。</p></div>
+    return <div className="empty-panel"><h1>{t("课程阅读")}</h1><p>{t("当前学科暂无可阅读讲次，请通过学科切换选择已登记的课程。")}</p></div>
   }
   return <LectureReader courseId={subject.subjectId} />
 }
 
 function LectureReader({ courseId }: { courseId: string }) {
+  const {t} = useLanguage()
   const [loaded, setLoaded] = useState<Catalog>()
   const [error, setError] = useState(false)
   const [attempt, setAttempt] = useState(0)
   useEffect(() => watchCourseCatalog((catalog) => { setLoaded(catalog); setError(false) }, () => setError(true)), [attempt])
 
-  if (error) return <div className="empty-panel" role="alert"><h1>无法加载课程阅读</h1><p>请检查本地已验收快照是否可用，再重新载入。</p><button type="button" onClick={() => { setError(false); setAttempt(attempt + 1) }}>重新载入</button></div>
-  if (!loaded) return <p role="status">正在加载课程知识库…</p>
+  if (error) return <div className="empty-panel" role="alert"><h1>{t("无法加载课程阅读")}</h1><p>{t("请检查本地已验收快照是否可用，再重新载入。")}</p><button type="button" onClick={() => { setError(false); setAttempt(attempt + 1) }}>{t("重新载入")}</button></div>
+  if (!loaded) return <p role="status">{t("正在加载课程知识库…")}</p>
   const view = loaded.learning?.view ?? loaded.view
   const fallback = registeredLectures.find((lecture) => lecture.courseId === courseId) ?? firstLecture
   const lectureForTab = ({ at, unit, lectureId }: Tab) => view.lectureFor(unit ?? at ?? '')
@@ -53,8 +57,8 @@ function LectureReader({ courseId }: { courseId: string }) {
       return entry ? <ReadingWorkspace key={tab.id + ':' + lecture.id} lecture={lecture} roots={loaded.learning?.entries(entry.roots.map(id=>({kind:'node',id}))).map(({id})=>id)??entry.roots} view={view} catalog={loaded}
         lectures={[...loaded.lectures.values()].map((value) => value.lecture).filter((item) => item.courseId === lecture.courseId)}
         tab={tab} onScrollPosition={position} /> : <section className="empty-panel" role="alert">
-        <h1>{lecture.courseTitle}{lecture.title}</h1><p>此讲次的本地快照暂不可用。</p>
-        <Link to={readingHref(fallback)}>返回课程阅读</Link>
+        <h1>{lecture.courseTitle}{lecture.title}</h1><p>{t("此讲次的本地快照暂不可用。")}</p>
+        <Link to={readingHref(fallback)}>{t("返回课程阅读")}</Link>
       </section>
     }}</ReadingTabs>
   </>
@@ -63,6 +67,7 @@ function LectureReader({ courseId }: { courseId: string }) {
 function ReadingWorkspace({ lecture, lectures, roots, view, catalog, tab, onScrollPosition }: {
   lecture: Lecture; lectures: Lecture[]; roots: ID[]; view: CourseView; catalog: Catalog; tab: Tab; onScrollPosition: (scroll: number) => void
 }) {
+  const {t} = useLanguage()
   const unit = tab.unit ? nodeAt(view,tab.unit)?.id : undefined
   const selectedUnit = unit && view.lectureFor(unit)?.id===lecture.id ? unit : undefined
   const at = tab.at && (view.resolveEntry({kind:'node',id:tab.at})?.value.id ?? view.resolveEntry({kind:'block',id:tab.at})?.value.id)
@@ -155,10 +160,10 @@ function ReadingWorkspace({ lecture, lectures, roots, view, catalog, tab, onScro
           event.currentTarget.open = false
           event.currentTarget.querySelector('summary')?.focus()
         }}>
-          <summary className="reading-control" aria-label={`切换讲次，当前${lecture.title}`}>
+          <summary className="reading-control" aria-label={t("切换讲次，当前{0}", lecture.title)}>
             <BookOpen aria-hidden="true" /><span>{lecture.title}</span><ChevronDown className="reading-course-chevron" aria-hidden="true" />
           </summary>
-          <nav className="reading-course-options" aria-label="切换讲次">
+          <nav className="reading-course-options" aria-label={t("切换讲次")}>
             {lectures.map((item) => <Link key={item.id} to={readingHref(item)}
               aria-current={lecture.id === item.id ? 'page' : undefined} onClick={(event) => {
                 const picker = event.currentTarget.closest('details')
@@ -169,27 +174,29 @@ function ReadingWorkspace({ lecture, lectures, roots, view, catalog, tab, onScro
               }}>{item.title}{lecture.id === item.id && <Check aria-hidden="true" />}</Link>)}
           </nav>
         </details>}
-        <div className="reading-segments" role="group" aria-label="阅读模式">
+        <div className="reading-segments" role="group" aria-label={t("阅读模式")}>
           <Link className="reading-control" to={href(active)} aria-current={!selectedUnit ? 'true' : undefined}>
-            <AlignLeft aria-hidden="true" />连续阅读
+            <AlignLeft aria-hidden="true" />{t("连续阅读")}
           </Link>
           <Link className="reading-control" to={href(active ?? roots[0], active ?? roots[0])} aria-current={selectedUnit ? 'true' : undefined}>
-            <FileText aria-hidden="true" />独立单元
+            <FileText aria-hidden="true" />{t("独立单元")}
           </Link>
         </div>
-        <div className="reading-tools" role="group" aria-label="阅读工具">
-          <Link className="reading-control" title="局部图谱" to={active ? `/graph?node=${encodeURIComponent(active)}` : '/graph'}>
-            <Network aria-hidden="true" />图谱
+        <div className="reading-tools" role="group" aria-label={t("知识工具")}>
+          <Link className="reading-control" title={t("局部图谱")} to={active ? `/graph?node=${encodeURIComponent(active)}` : '/graph'}>
+            <Network aria-hidden="true" />{t("图谱")}
           </Link>
-          {active && <Link className="reading-control" title="加入对比" to={`/compare?add=${encodeURIComponent(active)}`}>
-            <Columns3 aria-hidden="true" />对比
+          {active && <Link className="reading-control" title={t("加入对比")} to={`/compare?add=${encodeURIComponent(active)}`}>
+            <Columns3 aria-hidden="true" />{t("对比")}
           </Link>}
         </div>
+        <ReadingFavorites ids={catalog.favorites ?? []} view={view} lectures={lectures}
+          href={id=>href(id,selectedUnit ? id : undefined)}/>
       </div>
     </header>
     <div className="reading-layout">
-      <nav ref={directory} className="reading-directory" aria-label={`${lecture.title}目录`}>
-        <div className="reading-directory-header"><h2>目录</h2><button type="button" onClick={locateCurrent}><LocateFixed size={15} />定位当前</button></div>
+      <nav ref={directory} className="reading-directory" aria-label={t("{0}目录", lecture.title)}>
+        <div className="reading-directory-header"><h2>{t("目录")}</h2><button type="button" onClick={locateCurrent}><LocateFixed size={15} />{t("定位当前")}</button></div>
         <div className="reading-directory-list"><StructureDirectory catalog={catalog} lecture={lecture} roots={roots}
           active={active} collapsed={collapsed} reveal={reveal} href={(id)=>href(id,selectedUnit?id:undefined)}
           toggle={(id)=>setCollapsed((previous)=>{
@@ -199,9 +206,9 @@ function ReadingWorkspace({ lecture, lectures, roots, view, catalog, tab, onScro
             return next
           })}/></div>
       </nav>
-      <section ref={pane} className="reading-pane" aria-label="阅读正文" tabIndex={0} onScroll={readPosition}>
-        {unavailable && <p role="status" className="structure-missing">原阅读位置已删除或当前不可用。可从目录选择其他单元。</p>}
-        {tab.unit && selectedUnit && tab.unit!==selectedUnit && <p role="status" className="structure-missing">原单元已合并，现显示合并目标。</p>}
+      <section ref={pane} className="reading-pane" aria-label={t("阅读正文")} tabIndex={0} onScroll={readPosition}>
+        {unavailable && <p role="status" className="structure-missing">{t("原阅读位置已删除或当前不可用。可从目录选择其他单元。")}</p>}
+        {tab.unit && selectedUnit && tab.unit!==selectedUnit && <p role="status" className="structure-missing">{t("原单元已合并，现显示合并目标。")}</p>}
         {(selectedUnit ? [selectedUnit] : roots).map((id) => <ReadingEntry key={id} entry={{ kind: 'node', id }}
           view={view} editView={catalog.view} editable anchorPrefix={tab.id} referenceHref={referenceHref} unitHref={(nodeId) => href(nodeId, nodeId)} depth={0} />)}
       </section>

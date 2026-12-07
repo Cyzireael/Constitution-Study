@@ -1,3 +1,4 @@
+import { useLanguage } from '../core/LanguageContext'
 import { ExerciseKnowledgeLabels } from './ExerciseKnowledgeLabels'
 import { useMemo, useState } from 'react'
 import { ArrowLeft, ArrowRight, BookmarkCheck, BookmarkPlus, RotateCcw } from 'lucide-react'
@@ -12,6 +13,7 @@ interface Props {
 }
 
 export function ExerciseRunner({ subjectId, questions, wrongBookMode = false, onWrongBookChange }: Props) {
+  const {t} = useLanguage()
   const [index, setIndex] = useState(0)
   const [selections, setSelections] = useState<Record<string, string[]>>({})
   const [submitted, setSubmitted] = useState<Record<string, boolean>>({})
@@ -23,7 +25,7 @@ export function ExerciseRunner({ subjectId, questions, wrongBookMode = false, on
   const question = questions[index]
   const wrongSet = useMemo(() => new Set(wrongIds), [wrongIds])
 
-  if (!question) return <div className="knowledge-empty"><h2>{wrongBookMode ? '錯題本是空的' : '本章暫無練習題'}</h2><p>{wrongBookMode ? '作答后可将题目加入错题本。' : '该章节当前没有题目。'}</p></div>
+  if (!question) return <div className="knowledge-empty"><h2>{wrongBookMode ? t("錯題本是空的") : t("本章暫無練習題")}</h2><p>{wrongBookMode ? t("作答后可将题目加入错题本。") : t("该章节当前没有题目。")}</p></div>
 
   const selected = selections[question.id] ?? []
   const didSubmit = Boolean(submitted[question.id])
@@ -50,7 +52,7 @@ export function ExerciseRunner({ subjectId, questions, wrongBookMode = false, on
     setIncorrect((current) => ({ ...current, [question.id]: !correct }))
     const saved = recordExerciseAttempt(subjectId, question.id, correct)
     setProgress(loadExerciseProgress(subjectId))
-    setStorageError(saved ? '' : '答题结果未能保存，请检查浏览器存储权限。')
+    setStorageError(saved ? '' : t("答题结果未能保存，请检查浏览器存储权限。"))
   }
 
   const toggleWrong = (included: boolean) => {
@@ -69,13 +71,13 @@ export function ExerciseRunner({ subjectId, questions, wrongBookMode = false, on
     setSelections((current) => ({ ...current, [question.id]: [] }))
   }
 
-  return <section className="exercise-workspace" aria-label="章节练习答题区">
-    <div className="exercise-session-meta"><span>{question.chapterTitle}</span><span>{index + 1} / {questions.length} 题</span><span>历史正确率 {totalAttempts ? `${Math.round(totalCorrect / totalAttempts * 100)}%` : '—'}</span></div>
+  return <section className="exercise-workspace" aria-label={t("章节练习答题区")}>
+    <div className="exercise-session-meta"><span>{question.chapterTitle}</span><span>{index + 1} / {questions.length} {t("题")}</span><span>{t("历史正确率")} {totalAttempts ? `${Math.round(totalCorrect / totalAttempts * 100)}%` : '—'}</span></div>
     <article className="exercise-question-card">
-      <div className="exercise-question-tags"><span>{question.type === 'single' ? '单项选择' : '多项选择'}</span><span>{question.difficulty}</span><span><ExerciseKnowledgeLabels ids={question.knowledgePointIds} /></span></div>
-      <h2>{question.stem}</h2>
+      <div className="exercise-question-tags"><span>{question.type === 'single' ? t("单项选择") : t("多项选择")}</span><span>{t(question.difficulty)}</span><span><ExerciseKnowledgeLabels ids={question.knowledgePointIds} /></span></div>
+      <h2 lang="zh-CN">{question.stem}</h2>
       <fieldset className="exercise-options" disabled={didSubmit}>
-        <legend className="visually-hidden">选择答案</legend>
+        <legend className="visually-hidden">{t("选择答案")}</legend>
         {question.options.map((option, optionIndex) => {
           const optionId = `${question.id}-${optionIndex}`
           const key = option.trim().match(/^([A-Z])\./)?.[1] ?? String(optionIndex)
@@ -84,28 +86,28 @@ export function ExerciseRunner({ subjectId, questions, wrongBookMode = false, on
           const stateClass = didSubmit ? answer ? ' is-correct' : chosen ? ' is-wrong' : '' : ''
           return <label className={`exercise-option${chosen ? ' is-selected' : ''}${stateClass}`} key={optionId} htmlFor={optionId}>
             <input id={optionId} type={question.type === 'single' ? 'radio' : 'checkbox'} name={`answer-${question.id}`} checked={chosen} onChange={() => toggleOption(key)} />
-            <span>{option}</span>
+            <span lang="zh-CN">{option}</span>
           </label>
         })}
       </fieldset>
       {!didSubmit
-        ? <button type="button" className="button button-primary exercise-submit" disabled={!selected.length} onClick={submit}>提交答案</button>
+        ? <button type="button" className="button button-primary exercise-submit" disabled={!selected.length} onClick={submit}>{t("提交答案")}</button>
         : <div className={`exercise-feedback${isCorrect ? ' correct' : ' incorrect'}`} role="status">
-          <strong>{isCorrect ? '回答正确' : '回答错误'}</strong>
-          <p>正确答案：{question.answer.join('、')}</p>
-          <p>{question.explanation}</p>
+          <strong>{isCorrect ? t("回答正确") : t("回答错误")}</strong>
+          <p>{t("正确答案：")}{question.answer.join('、')}</p>
+          <p lang="zh-CN">{question.explanation}</p>
           <div className="exercise-feedback-actions">
-            <button type="button" className="button button-secondary" onClick={() => toggleWrong(!wrongSet.has(question.id))}>{wrongSet.has(question.id) ? <BookmarkCheck size={15} /> : <BookmarkPlus size={15} />}{wrongSet.has(question.id) ? '已在错题本，点击移除' : '加入错题本'}</button>
-            <button type="button" className="button button-secondary" onClick={redo}><RotateCcw size={15} />重新作答</button>
+            <button type="button" className="button button-secondary" onClick={() => toggleWrong(!wrongSet.has(question.id))}>{wrongSet.has(question.id) ? <BookmarkCheck size={15} /> : <BookmarkPlus size={15} />}{wrongSet.has(question.id) ? t("已在错题本，点击移除") : t("加入错题本")}</button>
+            <button type="button" className="button button-secondary" onClick={redo}><RotateCcw size={15} />{t("重新作答")}</button>
           </div>
         </div>}
-      {questionProgress && <p className="exercise-attempt-note">本题已作答 {questionProgress.attempts} 次，答对 {questionProgress.correct} 次。</p>}
+      {questionProgress && <p className="exercise-attempt-note">{t('本题已作答 {0} 次，答对 {1} 次。', questionProgress.attempts, questionProgress.correct)}</p>}
     </article>
-    {storageError && <p className="module-error" role="alert">{storageError}</p>}
-    <nav className="exercise-step-nav" aria-label="题目导航">
-      <button type="button" className="button button-secondary" disabled={index === 0} onClick={() => setIndex((value) => value - 1)}><ArrowLeft size={15} />上一题</button>
-      <span aria-live="polite">第 {index + 1} 题</span>
-      <button type="button" className="button button-secondary" disabled={index >= questions.length - 1} onClick={() => setIndex((value) => value + 1)}>下一题<ArrowRight size={15} /></button>
+    {storageError && <p className="module-error" role="alert">{t(storageError)}</p>}
+    <nav className="exercise-step-nav" aria-label={t("题目导航")}>
+      <button type="button" className="button button-secondary" disabled={index === 0} onClick={() => setIndex((value) => value - 1)}><ArrowLeft size={15} />{t("上一题")}</button>
+      <span aria-live="polite">{t('第 {0} 题', index + 1)}</span>
+      <button type="button" className="button button-secondary" disabled={index >= questions.length - 1} onClick={() => setIndex((value) => value + 1)}>{t("下一题")}<ArrowRight size={15} /></button>
     </nav>
   </section>
 }

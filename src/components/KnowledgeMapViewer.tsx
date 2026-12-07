@@ -1,3 +1,4 @@
+import { useLanguage } from '../core/LanguageContext'
 import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { Maximize, Minimize, Minus, Plus, RotateCcw, Pencil, Highlighter, Eraser, StickyNote, Hand, Undo2, Redo2, Trash2 } from 'lucide-react'
 import type { KnowledgeMap, MapFormat } from '../lib/knowledgeMaps'
@@ -12,6 +13,7 @@ const center = (a: Point, b: Point): Point => ({ x: (a.x + b.x) / 2, y: (a.y + b
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y)
 
 export function KnowledgeMapViewer({ map }: { map: KnowledgeMap }) {
+  const {t} = useLanguage()
   const shell = useRef<HTMLDivElement>(null)
   const viewport = useRef<HTMLDivElement>(null)
   const fullscreenButton = useRef<HTMLButtonElement>(null)
@@ -262,34 +264,34 @@ export function KnowledgeMapViewer({ map }: { map: KnowledgeMap }) {
   }
 
   return <div ref={shell} className={`map-viewer${fullscreen ? ' is-fullscreen' : ''}`}>
-    <div className="map-tools" role="toolbar" aria-label="地图阅读工具">
+    <div className="map-tools" role="toolbar" aria-label={t("地图阅读工具")}>
       <strong className="map-tools-title">{map.title}</strong>
       <div className="map-tool-buttons">
-        <button type="button" disabled={!loaded || !annotations.ready} aria-pressed={annotating} onClick={() => { finishGesture(); setAnnotating(!annotating) }}><Pencil size={18} />批注模式{annotating ? '：开' : '：关'}</button>
-        <button type="button" onClick={() => zoom(1 / 1.25)} disabled={!loaded} aria-label="缩小地图" title="缩小"><Minus size={19} /></button>
-        <output className="map-scale" aria-label="缩放比例">{loaded ? `${Math.round(view.scale * 100)}%` : '—'}</output>
-        <button type="button" onClick={() => zoom(1.25)} disabled={!loaded} aria-label="放大地图" title="放大"><Plus size={19} /></button>
-        <button type="button" onClick={reset} disabled={!loaded} aria-label="恢复默认视图" title="恢复默认视图"><RotateCcw size={18} /><span>重置</span></button>
-        <button type="button" ref={fullscreenButton} onClick={() => void toggleFullscreen()} aria-label={fullscreen ? '退出全屏' : '全屏查看地图'} aria-pressed={fullscreen} title={fullscreen ? '退出全屏' : '全屏'}>{fullscreen ? <Minimize size={18} /> : <Maximize size={18} />}<span>{fullscreen ? '退出全屏' : '全屏'}</span></button>
+        <button type="button" disabled={!loaded || !annotations.ready} aria-pressed={annotating} onClick={() => { finishGesture(); setAnnotating(!annotating) }}><Pencil size={18} />{t("批注模式")}{annotating ? t("：开") : t("：关")}</button>
+        <button type="button" onClick={() => zoom(1 / 1.25)} disabled={!loaded} aria-label={t("缩小地图")} title="缩小"><Minus size={19} /></button>
+        <output className="map-scale" aria-label={t("缩放比例")}>{loaded ? `${Math.round(view.scale * 100)}%` : '—'}</output>
+        <button type="button" onClick={() => zoom(1.25)} disabled={!loaded} aria-label={t("放大地图")} title="放大"><Plus size={19} /></button>
+        <button type="button" onClick={reset} disabled={!loaded} aria-label={t("恢复默认视图")} title={t("恢复默认视图")}><RotateCcw size={18} /><span>{t("重置")}</span></button>
+        <button type="button" ref={fullscreenButton} onClick={() => void toggleFullscreen()} aria-label={fullscreen ? t("退出全屏") : t("全屏查看地图")} aria-pressed={fullscreen} title={fullscreen ? t("退出全屏") : t("全屏")}>{fullscreen ? <Minimize size={18} /> : <Maximize size={18} />}<span>{fullscreen ? t("退出全屏") : t("全屏")}</span></button>
       </div>
     </div>
-    {annotating && <div className="map-annotation-tools" role="toolbar" aria-label="批注工具">
+    {annotating && <div className="map-annotation-tools" role="toolbar" aria-label={t("批注工具")}>
       <div className="map-tool-buttons">{([
-        ['pan', '移动地图', Hand], ['pen', '画笔', Pencil], ['line', '画直线', Pencil], ['circle', '画圈', Pencil], ['arrow', '画箭头', Pencil], ['highlight', '荧光笔', Highlighter], ['eraser', '橡皮擦（整笔擦除）', Eraser], ['note', '文字便签', StickyNote],
-      ] as const).map(([value, label, Icon]) => <button type="button" key={value} aria-label={label} title={label} aria-pressed={tool === value} onClick={() => { finishGesture(); setTool(value) }}><Icon size={18} /><span>{value === 'pan' ? '移动' : value === 'note' ? '便签' : value === 'eraser' ? '橡皮' : label}</span></button>)}
-      <label className="map-color-label">颜色<input type="color" aria-label="笔迹颜色" value={color} list="map-ink-colors" onChange={(event) => setColor(event.target.value)} /></label>
+        ['pan', t("移动地图"), Hand], ['pen', t("画笔"), Pencil], ['line', t("画直线"), Pencil], ['circle', t("画圈"), Pencil], ['arrow', t("画箭头"), Pencil], ['highlight', t("荧光笔"), Highlighter], ['eraser', t("橡皮擦（整笔擦除）"), Eraser], ['note', t("文字便签"), StickyNote],
+      ] as const).map(([value, label, Icon]) => <button type="button" key={value} aria-label={label} title={label} aria-pressed={tool === value} onClick={() => { finishGesture(); setTool(value) }}><Icon size={18} /><span>{value === 'pan' ? t("移动") : value === 'note' ? t("便签") : value === 'eraser' ? t("橡皮") : label}</span></button>)}
+      <label className="map-color-label">{t("颜色")}<input type="color" aria-label={t("笔迹颜色")} value={color} list="map-ink-colors" onChange={(event) => setColor(event.target.value)} /></label>
       <datalist id="map-ink-colors">{['#c43b36', '#245ca6', '#277449', '#7d43a5', '#f2c94c', '#253746'].map((c) => <option key={c} value={c} />)}</datalist>
-      <label>粗细<select aria-label="笔画粗细" value={thickness} onChange={(event) => setThickness(Number(event.target.value))}><option value={2}>细</option><option value={3}>中</option><option value={6}>粗</option><option value={10}>特粗</option></select></label>
-      <button type="button" aria-label="撤销批注" disabled={!annotations.history.undo} onClick={annotations.undo}><Undo2 size={18} /></button>
-      <button type="button" aria-label="重做批注" disabled={!annotations.history.redo} onClick={annotations.redo}><Redo2 size={18} /></button>
-      <button type="button" aria-label="清空本讲笔记" onClick={() => setConfirmClear(true)} disabled={!annotations.data.strokes.length && !annotations.data.notes.length}><Trash2 size={18} /></button></div>
-      <p>书写时单指绘制，双指移动/缩放；“移动”工具用于单指或鼠标平移。橡皮按整笔擦除。便签拖动标题栏，点击正文编辑。</p>
+      <label>{t("粗细")}<select aria-label={t("笔画粗细")} value={thickness} onChange={(event) => setThickness(Number(event.target.value))}><option value={2}>{t("细")}</option><option value={3}>{t("中")}</option><option value={6}>{t("粗")}</option><option value={10}>{t("特粗")}</option></select></label>
+      <button type="button" aria-label={t("撤销批注")} disabled={!annotations.history.undo} onClick={annotations.undo}><Undo2 size={18} /></button>
+      <button type="button" aria-label={t("重做批注")} disabled={!annotations.history.redo} onClick={annotations.redo}><Redo2 size={18} /></button>
+      <button type="button" aria-label={t("清空本讲笔记")} onClick={() => setConfirmClear(true)} disabled={!annotations.data.strokes.length && !annotations.data.notes.length}><Trash2 size={18} /></button></div>
+      <p>{t("书写时单指绘制，双指移动/缩放；“移动”工具用于单指或鼠标平移。橡皮按整笔擦除。便签拖动标题栏，点击正文编辑。")}</p>
     </div>}
-    <div className="map-save-status" role="status">{annotations.status}<span>仅此浏览器保存，清理网站数据会删除笔记。</span>{annotations.ready && <button type="button" onClick={annotations.exportBackup}>导出备份</button>}</div>
-    {annotations.error && <div className="map-resource-status" role="alert">{annotations.error}{annotations.ready && <button type="button" onClick={annotations.retry}>重试保存</button>}</div>}
-    <p className="map-help" id="map-gesture-help">滚轮缩放 · 拖动平移 · 触屏双指缩放 · 键盘 + / − 缩放，方向键移动，0 重置</p>
-    {format === 'png' && map.resources.svg && !failed && <p className="map-resource-status" role="status">矢量地图加载失败，已尝试使用 PNG 备用图片。</p>}
-    <div ref={viewport} className={`map-viewport${dragging ? ' is-dragging' : ''}${annotating && tool !== 'pan' ? ' is-annotating' : ''}`} tabIndex={0} role="region" aria-label={`${map.title}，可缩放和平移`} aria-describedby="map-gesture-help" aria-busy={!loaded && !failed}
+    <div className="map-save-status" role="status">{t(annotations.status)}<span>{t("仅此浏览器保存，清理网站数据会删除笔记。")}</span>{annotations.ready && <button type="button" onClick={annotations.exportBackup}>{t('导出备份')}</button>}</div>
+    {annotations.error && <div className="map-resource-status" role="alert">{t(annotations.error)}{annotations.ready && <button type="button" onClick={annotations.retry}>{t("重试保存")}</button>}</div>}
+    <p className="map-help" id="map-gesture-help">{t("滚轮缩放 · 拖动平移 · 触屏双指缩放 · 键盘 + / − 缩放，方向键移动，0 重置")}</p>
+    {format === 'png' && map.resources.svg && !failed && <p className="map-resource-status" role="status">{t("矢量地图加载失败，已尝试使用 PNG 备用图片。")}</p>}
+    <div ref={viewport} className={`map-viewport${dragging ? ' is-dragging' : ''}${annotating && tool !== 'pan' ? ' is-annotating' : ''}`} tabIndex={0} role="region" aria-label={t("{0}，可缩放和平移", map.title)} aria-describedby="map-gesture-help" aria-busy={!loaded && !failed}
       onPointerDown={pointerDown} onPointerMove={pointerMove} onPointerUp={pointerEnd} onPointerCancel={pointerEnd} onLostPointerCapture={(event) => { if (gesture.current?.pointer === event.pointerId) finishGesture(true); pointers.current.delete(event.pointerId); setDragging(pointers.current.size > 0) }}
       onKeyDown={(event) => {
         if (!loaded) return
@@ -309,19 +311,19 @@ export function KnowledgeMapViewer({ map }: { map: KnowledgeMap }) {
         style={{ width: imageSize.current.width || undefined, height: imageSize.current.height || undefined }} />
         {loaded && <MapAnnotationLayer data={previewData ?? annotations.data} draft={draft} width={imageSize.current.width} height={imageSize.current.height} selected={editor?.id ?? null} interactive={annotating && tool !== 'pan'} onSelect={(id) => { const note = annotations.current.current.notes.find((n) => n.id === id); if (note) setEditor({ id, x: note.x, y: note.y, text: note.text }) }} onDelete={(id) => annotations.commit({ ...annotations.current.current, notes: annotations.current.current.notes.filter((n) => n.id !== id) })} />}
       </div>}
-      {!loaded && !failed && <div className="map-message" role="status">正在加载地图…</div>}
-      {failed && <div className="map-message" role="alert"><h2>地图暂时无法打开</h2><p>文件可能已移除或加载失败，请检查连接后重试，或返回目录查看其他讲次。</p><button type="button" className="button button-secondary" onClick={() => { setFailed(false); setFormat(map.format ?? 'svg') }}>重新加载</button></div>}
+      {!loaded && !failed && <div className="map-message" role="status">{t("正在加载地图…")}</div>}
+      {failed && <div className="map-message" role="alert"><h2>{t("地图暂时无法打开")}</h2><p>{t("文件可能已移除或加载失败，请检查连接后重试，或返回目录查看其他讲次。")}</p><button type="button" className="button button-secondary" onClick={() => { setFailed(false); setFormat(map.format ?? 'svg') }}>{t("重新加载")}</button></div>}
     </div>
-    {editor && <div className="map-note-editor" role="dialog" aria-modal="true" aria-label="编辑文字便签" onKeyDown={(event) => { if (event.key === 'Escape') setEditor(null) }}>
-      <label>文字便签<textarea autoFocus rows={4} value={editor.text} maxLength={20000} onChange={(event) => setEditor({ ...editor, text: event.target.value })} /></label>
-      <div><button type="button" className="button button-secondary" onClick={() => setEditor(null)}>取消</button><button type="button" className="button button-primary" disabled={!editor.text.trim() || busySaving} onClick={() => {
+    {editor && <div className="map-note-editor" role="dialog" aria-modal="true" aria-label={t("编辑文字便签")} onKeyDown={(event) => { if (event.key === 'Escape') setEditor(null) }}>
+      <label>{t("文字便签")}<textarea autoFocus rows={4} value={editor.text} maxLength={20000} onChange={(event) => setEditor({ ...editor, text: event.target.value })} /></label>
+      <div><button type="button" className="button button-secondary" onClick={() => setEditor(null)}>{t("取消")}</button><button type="button" className="button button-primary" disabled={!editor.text.trim() || busySaving} onClick={() => {
         setBusySaving(true)
         const data = annotations.current.current
         const exists = data.notes.some((n) => n.id === editor.id)
         annotations.commit({ ...data, notes: exists ? data.notes.map((n) => n.id === editor.id ? { ...n, text: editor.text } : n) : [...data.notes, { ...editor, x: Math.min(.75, Math.max(0, editor.x)), y: Math.min(.95, Math.max(0, editor.y)), width: .22, fontSize: 14 / viewRef.current.scale / imageSize.current.width, color }] })
         setEditor(null); setBusySaving(false)
-      }}>保存便签</button></div>
+      }}>{t("保存便签")}</button></div>
     </div>}
-    {confirmClear && <div className="map-note-editor" role="alertdialog" aria-modal="true" aria-label="确认清空本讲笔记"><h2>清空本讲全部笔记？</h2><p>只删除当前讲次的笔迹和便签，不会修改地图。可在本次会话撤销。</p><div><button autoFocus type="button" className="button button-secondary" onClick={() => setConfirmClear(false)}>取消</button><button type="button" className="button button-primary" onClick={() => { annotations.commit(emptyMapAnnotations()); setConfirmClear(false) }}>确认清空</button></div></div>}
+    {confirmClear && <div className="map-note-editor" role="alertdialog" aria-modal="true" aria-label={t("确认清空本讲笔记")}><h2>{t("清空本讲全部笔记？")}</h2><p>{t("只删除当前讲次的笔迹和便签，不会修改地图。可在本次会话撤销。")}</p><div><button autoFocus type="button" className="button button-secondary" onClick={() => setConfirmClear(false)}>{t("取消")}</button><button type="button" className="button button-primary" onClick={() => { annotations.commit(emptyMapAnnotations()); setConfirmClear(false) }}>{t("确认清空")}</button></div></div>}
   </div>
 }

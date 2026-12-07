@@ -1,3 +1,4 @@
+import { translate } from '../../core/ui-language'
 import type { UnitBody } from './personal-overlay'
 import { sameBody } from './personal-overlay'
 
@@ -41,8 +42,9 @@ const forTab = (key: string, tab?: string) => !tab || JSON.parse(key)[0] === tab
 export function confirmDrafts(tab?: string, discard = false) {
   if ([...savingDrafts].some((key) => forTab(key,tab))) return false
   if (![...bodyDrafts].some(([key,draft]) => forTab(key,tab) && dirtyDraft(draft))) return true
-  if (!window.confirm(discard ? '此标签有未保存的正文修改。要放弃草稿并关闭吗？'
-    : '有未保存的正文修改。离开后草稿仅保留在当前页面会话中，确定继续？')) return false
+  const language = document.documentElement.lang === 'en' ? 'en' : 'zh-CN'
+  if (!window.confirm(translate(language, discard ? '此标签有未保存的正文修改。要放弃草稿并关闭吗？'
+    : '有未保存的正文修改。离开后草稿仅保留在当前页面会话中，确定继续？'))) return false
   if (discard) for (const key of bodyDrafts.keys()) if (forTab(key,tab)) bodyDrafts.delete(key)
   return true
 }

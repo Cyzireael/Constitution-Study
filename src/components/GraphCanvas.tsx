@@ -1,3 +1,4 @@
+import { useLanguage } from '../core/LanguageContext'
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
 import { Minus, Plus, Focus } from 'lucide-react'
 import { graphNodeHeight as height, graphNodeWidth as width, layoutGraph, parallelEdges, relationLabels, undirected, type projectGraph } from '../content/knowledge/graph'
@@ -22,6 +23,7 @@ export function GraphCanvas({ projection, center, selected, locate, subjectName,
   projection: Projection; center?: ID; selected?: ID; locate: number
   subjectName: (id: ID) => string; onOpen: (id: ID) => void; onSelect: (id: ID) => void
 }) {
+  const {t} = useLanguage()
   const [zoom, setZoom] = useState(1)
   const [positions, setPositions] = useState<Record<ID, Point>>({})
   const viewport = useRef<HTMLDivElement>(null)
@@ -86,17 +88,17 @@ export function GraphCanvas({ projection, center, selected, locate, subjectName,
     viewport.current?.scrollTo(0, 0)
   }
 
-  return <section className="graph-viewport-panel" aria-label="交互图谱">
+  return <section className="graph-viewport-panel" aria-label={t("交互图谱")}>
     <div className="graph-viewport-tools">
-      <button type="button" aria-label="缩小图谱" onClick={() => scale(zoom / 1.2)}><Minus size={16} /></button>
-      <output aria-label="缩放比例">{Math.round(zoom * 100)}%</output>
-      <button type="button" aria-label="放大图谱" onClick={() => scale(zoom * 1.2)}><Plus size={16} /></button>
-      <button type="button" onClick={reset}><Focus size={16} />重置视图</button>
-      {projection.edges.length > edgeLimit && <span>显示 {edgeLimit} / {projection.edges.length} 条边，可缩小筛选范围。</span>}
+      <button type="button" aria-label={t("缩小图谱")} onClick={() => scale(zoom / 1.2)}><Minus size={16} /></button>
+      <output aria-label={t("缩放比例")}>{Math.round(zoom * 100)}%</output>
+      <button type="button" aria-label={t("放大图谱")} onClick={() => scale(zoom * 1.2)}><Plus size={16} /></button>
+      <button type="button" onClick={reset}><Focus size={16} />{t("重置视图")}</button>
+      {projection.edges.length > edgeLimit && <span>{t("显示")} {edgeLimit} / {projection.edges.length} {t("条边，可缩小筛选范围。")}</span>}
     </div>
-    <div className="graph-viewport" ref={viewport} tabIndex={0} aria-label="可滚动图谱画布">
+    <div className="graph-viewport" ref={viewport} tabIndex={0} aria-label={t("可滚动图谱画布")}>
       <svg width={extents.x * zoom} height={extents.y * zoom} viewBox={`0 0 ${extents.x} ${extents.y}`}
-        onPointerDown={down} onPointerMove={move} onPointerUp={finish} onPointerCancel={finish} aria-label="知识节点和关系">
+        onPointerDown={down} onPointerMove={move} onPointerUp={finish} onPointerCancel={finish} aria-label={t("知识节点和关系")}>
         <defs>{Object.entries(colors).map(([key, color]) => <marker key={key} id={`graph-arrow-${key}`} markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
           <path d="M0 0L8 4L0 8z" fill={color} />
         </marker>)}</defs>
@@ -109,8 +111,8 @@ export function GraphCanvas({ projection, center, selected, locate, subjectName,
           const pivot = { x: (a.x + b.x) / 2 - (b.y - a.y) * offset / length, y: (a.y + b.y) / 2 + (b.x - a.x) * offset / length }
           const start = attachment(a, pivot)
           const end = attachment(b, pivot)
-          const label = edge.label || relationLabels[edge.type]
-          const name = `${label}${edge.status === 'proposed' ? ' · 待审核' : ''}`
+          const label = edge.label || t(relationLabels[edge.type])
+          const name = `${label}${edge.status === 'proposed' ? t(" · 待审核") : ''}`
           const related = edge.from === selected || edge.to === selected
           return <g key={edge.id} className="graph-edge" data-status={edge.status} data-edge-id={edge.id}>
             <title>{name}</title>
@@ -127,7 +129,7 @@ export function GraphCanvas({ projection, center, selected, locate, subjectName,
           const second = characters.slice(13, 26).join('') + (characters.length > 26 ? '…' : '')
           return <g key={node.id} transform={`translate(${point.x} ${point.y})`} data-graph-node={node.id} className="graph-node"
             data-center={center === node.id} data-selected={selected === node.id} role="link" tabIndex={0}
-            aria-label={`打开 ${node.title} · ${subjectName(node.subjectId)}`}
+            aria-label={t("打开 {0} · {1}", node.title, subjectName(node.subjectId))}
             onPointerDown={(event) => down(event, node.id)} onFocus={() => onSelect(node.id)}
             onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onOpen(node.id) } }}>
             <title>{node.title} · {subjectName(node.subjectId)}</title>

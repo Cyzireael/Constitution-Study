@@ -1,3 +1,4 @@
+import { useLanguage } from '../core/LanguageContext'
 import { useMemo, useState, type FormEvent } from 'react'
 import { Plus } from 'lucide-react'
 import type { KnowledgeBase, ID } from '../content/knowledge/model'
@@ -16,6 +17,7 @@ type Props = {
 }
 
 export function TopicCanvasTools({ board, base, view, selection, selectedGroup, add, edit, beforeTyping, group, remove, onRead }: Props) {
+  const {t} = useLanguage()
   const [query, setQuery] = useState('')
   const [picked, setPicked] = useState('')
   const [page, setPage] = useState(0)
@@ -53,40 +55,40 @@ export function TopicCanvasTools({ board, base, view, selection, selectedGroup, 
 
   function name(id: ID) {
     const item = board.cards.find((card) => card.id === id)
-    return item ? cardTitle(item, view) : '卡片暂不可用'
+    return item ? cardTitle(item, view) : t("卡片暂不可用")
   }
 
-  return <aside className="topic-panel topic-tools" aria-label="专题画布编辑">
-    <section aria-label="添加卡片"><h2>添加卡片</h2>
+  return <aside className="topic-panel topic-tools" aria-label={t("专题画布编辑")}>
+    <section aria-label={t("添加卡片")}><h2>{t("添加卡片")}</h2>
       <div className="topic-actions">
-        <button type="button" onClick={() => add('text')}><Plus size={14} />自由文本</button>
-        <button type="button" onClick={() => add('question')}><Plus size={14} />问题</button>
-        <button type="button" onClick={() => add('conclusion')}><Plus size={14} />结论</button>
+        <button type="button" onClick={() => add('text')}><Plus size={14} />{t("自由文本")}</button>
+        <button type="button" onClick={() => add('question')}><Plus size={14} />{t("问题")}</button>
+        <button type="button" onClick={() => add('conclusion')}><Plus size={14} />{t("结论")}</button>
       </div>
-      <label>查找知识节点<input type="search" value={query} placeholder="搜索学科中的节点或章节" onChange={(event) => {
+      <label>{t("查找知识节点")}<input type="search" value={query} placeholder={t("搜索学科中的节点或章节")} onChange={(event) => {
         setQuery(event.target.value); setPicked(''); setPage(0)
       }} /></label>
-      <label>引用知识节点<select value={picked} onChange={(event) => setPicked(event.target.value)}>
-        <option value="">{view ? (shown.length ? '选择知识节点' : '没有匹配节点') : '知识库暂不可用'}</option>
+      <label>{t("引用知识节点")}<select value={picked} onChange={(event) => setPicked(event.target.value)}>
+        <option value="">{view ? (shown.length ? t("选择知识节点") : t("没有匹配节点")) : t("知识库暂不可用")}</option>
         {shown.map(({ node }) => <option key={node.id} value={node.id}>{view?.getSubject(node.subjectId)?.title} · {view?.lectureFor(node.id)?.title} · {node.title}</option>)}
       </select></label>
       <div className="topic-actions">
-        <button type="button" disabled={!picked} onClick={() => { add('knowledge', picked); setPicked('') }}>加入画布</button>
+        <button type="button" disabled={!picked} onClick={() => { add('knowledge', picked); setPicked('') }}>{t("加入画布")}</button>
         {pageCount > 1 && <>
-          <button type="button" disabled={!shownPage} onClick={() => { setPage(shownPage - 1); setPicked('') }}>上一页节点</button>
-          <button type="button" disabled={shownPage + 1 >= pageCount} onClick={() => { setPage(shownPage + 1); setPicked('') }}>下一页节点</button>
+          <button type="button" disabled={!shownPage} onClick={() => { setPage(shownPage - 1); setPicked('') }}>{t("上一页节点")}</button>
+          <button type="button" disabled={shownPage + 1 >= pageCount} onClick={() => { setPage(shownPage + 1); setPicked('') }}>{t("下一页节点")}</button>
         </>}
       </div>
     </section>
-    {(selection.length > 0 || selectedGroup) && <section aria-label="选中内容">
-      <h2>选择与分组</h2><p>已选 {selection.length} 张卡片</p>
+    {(selection.length > 0 || selectedGroup) && <section aria-label={t("选中内容")}>
+      <h2>{t("选择与分组")}</h2><p>{t("已选")} {selection.length} {t("张卡片")}</p>
       <div className="topic-actions">
-        {selection.length >= 2 && !selectedGroup && <button type="button" onClick={group}>创建分组</button>}
+        {selection.length >= 2 && !selectedGroup && <button type="button" onClick={group}>{t("创建分组")}</button>}
         {selectedGroup && <button type="button" onClick={() => edit((content) =>
-          ({ ...content, groups: content.groups.filter(({ id }) => id !== selectedGroup.id) }))}>解散分组</button>}
-        {selection.length > 0 && <button type="button" onClick={remove}>删除所选卡片</button>}
+          ({ ...content, groups: content.groups.filter(({ id }) => id !== selectedGroup.id) }))}>{t("解散分组")}</button>}
+        {selection.length > 0 && <button type="button" onClick={remove}>{t("删除所选卡片")}</button>}
       </div>
-      {selectedGroup && <label>分组名称<input key={selectedGroup.id + selectedGroup.title} defaultValue={selectedGroup.title} maxLength={120}
+      {selectedGroup && <label>{t("分组名称")}<input key={selectedGroup.id + selectedGroup.title} defaultValue={selectedGroup.title} maxLength={120}
         onBlur={(event) => {
           const title = event.target.value.trim()
           if (!title) { event.target.value = selectedGroup.title; return }
@@ -96,47 +98,47 @@ export function TopicCanvasTools({ board, base, view, selection, selectedGroup, 
       {card && <>
         {card.kind === 'knowledge' && view && nodeAtIfAvailable(view, card.nodeId) && <details key={card.id}
           onToggle={(event) => setOpenedSource(event.currentTarget.open ? card.id : undefined)}>
-          <summary>查看知识原文</summary>
+          <summary>{t("查看知识原文")}</summary>
           {openedSource === card.id && <div className="topic-source-preview" onClickCapture={(event) => {
             const link = event.target instanceof Element ? event.target.closest('a') : null
             onRead(link && link.origin === window.location.origin ? lectureFromPath(link.hash.slice(1).split('?')[0])?.courseId : undefined)
           }}>
-            {view.resolveNodeId?.(card.nodeId) && view.resolveNodeId(card.nodeId)!==card.nodeId && <p>原知识单元已合并，以下为合并目标。</p>}
+            {view.resolveNodeId?.(card.nodeId) && view.resolveNodeId(card.nodeId)!==card.nodeId && <p>{t("原知识单元已合并，以下为合并目标。")}</p>}
             <ReadingEntry entry={{ kind: 'node', id: card.nodeId }} view={view} preview anchorPrefix={card.id} depth={0}
               unitHref={(id) => entryReadingHref(view, { kind: 'node', id })}
               referenceHref={(entry) => entryReadingHref(view, entry)} />
           </div>}
         </details>}
-        {card.kind !== 'knowledge' && <label>卡片标题<input key={card.id + card.title} defaultValue={card.title} maxLength={120}
+        {card.kind !== 'knowledge' && <label>{t("卡片标题")}<input key={card.id + card.title} defaultValue={card.title} maxLength={120}
           onBlur={(event) => {
             const title = event.target.value.trim()
             if (!title) { event.target.value = card.title; return }
             if (title !== card.title) editCard((item) => item.kind === 'knowledge' ? item : { ...item, title })
           }} onKeyDown={(event) => { if (event.key === 'Enter') event.currentTarget.blur() }} /></label>}
-        <label>{card.kind === 'knowledge' ? '个人分析' : '卡片正文'}<textarea value={card.text} rows={4} onFocus={beforeTyping} onBlur={beforeTyping}
+        <label>{card.kind === 'knowledge' ? t("个人分析") : t("卡片正文")}<textarea value={card.text} rows={4} onFocus={beforeTyping} onBlur={beforeTyping}
           onChange={(event) => { const text = event.target.value; editCard((item) => ({ ...item, text }), card.id) }} /></label>
       </>}
     </section>}
-    <section aria-label="自定义连接"><h2>自定义连接</h2>
-      <button type="button" disabled={board.cards.length < 2} onClick={() => { setError(''); setEdgeId(null) }}>新建连接</button>
+    <section aria-label={t("自定义连接")}><h2>{t("自定义连接")}</h2>
+      <button type="button" disabled={board.cards.length < 2} onClick={() => { setError(''); setEdgeId(null) }}>{t("新建连接")}</button>
       {edgeId !== undefined && <form key={edgeId ?? 'new-edge'} onSubmit={saveEdge}>
-        <label>起点<select required name="from" defaultValue={edge?.from ?? selection[0] ?? ''}>
-          <option value="">选择卡片</option>{board.cards.map((item) => <option value={item.id} key={item.id}>{cardTitle(item, view)}</option>)}</select></label>
-        <label>终点<select required name="to" defaultValue={edge?.to ?? selection[1] ?? ''}>
-          <option value="">选择卡片</option>{board.cards.map((item) => <option value={item.id} key={item.id}>{cardTitle(item, view)}</option>)}</select></label>
-        <label>连接样式<select name="kind" defaultValue={edge?.kind ?? 'arrow'}><option value="arrow">箭头</option><option value="line">连线</option></select></label>
-        <label>关系说明<input name="label" maxLength={120} defaultValue={edge?.label} placeholder="可留空" /></label>
-        {error && <p role="alert">{error}</p>}
-        <div className="topic-actions"><button type="submit">保存连接</button><button type="button" onClick={() => setEdgeId(undefined)}>取消连接编辑</button></div>
+        <label>{t("起点")}<select required name="from" defaultValue={edge?.from ?? selection[0] ?? ''}>
+          <option value="">{t("选择卡片")}</option>{board.cards.map((item) => <option value={item.id} key={item.id}>{cardTitle(item, view)}</option>)}</select></label>
+        <label>{t("终点")}<select required name="to" defaultValue={edge?.to ?? selection[1] ?? ''}>
+          <option value="">{t("选择卡片")}</option>{board.cards.map((item) => <option value={item.id} key={item.id}>{cardTitle(item, view)}</option>)}</select></label>
+        <label>{t("连接样式")}<select name="kind" defaultValue={edge?.kind ?? 'arrow'}><option value="arrow">{t("箭头")}</option><option value="line">{t("连线")}</option></select></label>
+        <label>{t("关系说明")}<input name="label" maxLength={120} defaultValue={edge?.label} placeholder={t("可留空")} /></label>
+        {error && <p role="alert">{t(error)}</p>}
+        <div className="topic-actions"><button type="submit">{t("保存连接")}</button><button type="button" onClick={() => setEdgeId(undefined)}>{t("取消连接编辑")}</button></div>
       </form>}
       <ul className="topic-link-list">{board.edges.map((item) => <li key={item.id}>
         <span>{name(item.from)} {item.kind === 'arrow' ? '→' : '—'} {name(item.to)}{item.label && ` · ${item.label}`}</span>
         <div className="topic-actions">
-          <button type="button" onClick={() => { setError(''); setEdgeId(item.id) }}>编辑连接</button>
+          <button type="button" onClick={() => { setError(''); setEdgeId(item.id) }}>{t("编辑连接")}</button>
           <button type="button" onClick={() => {
             if (edgeId === item.id) setEdgeId(undefined)
             edit((content) => ({ ...content, edges: content.edges.filter(({ id }) => id !== item.id) }))
-          }}>删除连接</button>
+          }}>{t("删除连接")}</button>
         </div>
       </li>)}</ul>
     </section>

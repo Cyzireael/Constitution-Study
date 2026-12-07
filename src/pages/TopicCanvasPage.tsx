@@ -1,3 +1,4 @@
+import { useLanguage } from '../core/LanguageContext'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Plus } from 'lucide-react'
 import { useSubject } from '../core/SubjectContext'
@@ -32,6 +33,7 @@ function download(library: TopicLibrary) {
 }
 
 export function TopicCanvasPage() {
+  const {t} = useLanguage()
   const [saved, setSaved] = useState(loadLibrary)
   const latest = useRef(saved)
   const [notice, setNotice] = useState('')
@@ -53,7 +55,7 @@ export function TopicCanvasPage() {
   function persist(library: TopicLibrary, message: string, restoring = false) {
     try {
       if (latest.current.problem && !restoring) throw new Error(latest.current.problem)
-      if (localStorage.getItem(topicKey) !== latest.current.raw) throw new Error('另一页面刚保存了专题，请刷新后重试。')
+      if (localStorage.getItem(topicKey) !== latest.current.raw) throw new Error(t("另一页面刚保存了专题，请刷新后重试。"))
       const verified = parseTopicLibrary(library)
       const raw = JSON.stringify(verified)
       localStorage.setItem(topicKey, raw)
@@ -62,7 +64,7 @@ export function TopicCanvasPage() {
       setNotice(message)
       return true
     } catch (error) {
-      setNotice(error instanceof Error ? error.message : '未能保存专题。')
+      setNotice(error instanceof Error ? error.message : t("未能保存专题。"))
       return false
     }
   }
@@ -70,13 +72,13 @@ export function TopicCanvasPage() {
   function saveBoard(next: TopicBoard, history?: CanvasHistory) {
     const library = latest.current.library
     if (!library.boards.some(({ id }) => id === next.id)) return false
-    const stored = persist({ ...library, boards: library.boards.map((entry) => entry.id === next.id ? next : entry) }, '专题已保存。')
+    const stored = persist({ ...library, boards: library.boards.map((entry) => entry.id === next.id ? next : entry) }, t("专题已保存。"))
     if (stored && history) histories.current.set(next.id, history)
     return stored
   }
 
   function saveNew(next: TopicBoard) {
-    persist({ ...saved.library, boards: [...saved.library.boards, next], activeId: next.id }, '专题已保存。')
+    persist({ ...saved.library, boards: [...saved.library.boards, next], activeId: next.id }, t("专题已保存。"))
   }
 
   function rename(event: FormEvent<HTMLFormElement>) {
@@ -91,52 +93,52 @@ export function TopicCanvasPage() {
     setBackup(undefined)
     if (!input) return
     try {
-      if (input.size > topicBackupLimit) throw new Error('备份文件超过 10 MB。')
+      if (input.size > topicBackupLimit) throw new Error(t("备份文件超过 10 MB。"))
       const parsed = importTopicLibrary(await input.text())
       if (revision !== uploadSequence.current) return
       setBackup(parsed)
       setNotice('备份已校验。')
     } catch (error) {
-      if (revision === uploadSequence.current) setNotice(error instanceof Error ? error.message : '无法读取备份。')
+      if (revision === uploadSequence.current) setNotice(error instanceof Error ? error.message : t("无法读取备份。"))
     }
   }
 
   return <div className="topic-page">
-    <header className="topic-header"><div><h1>专题画布</h1><p>用知识引用、卡片和连接梳理专题。</p></div>
+    <header className="topic-header"><div><h1>{t("专题画布")}</h1><p>{t("用知识引用、卡片和连接梳理专题。")}</p></div>
       <div className="topic-actions">
-        <button type="button" onClick={() => setRefresh((value) => value + 1)}>刷新知识原文</button>
-        <button type="button" disabled={!!saved.problem} onClick={() => download(latest.current.library)}>备份全部专题</button>
-        <button type="button" onClick={() => file.current?.click()}>导入备份</button>
-        <input type="file" ref={file} hidden aria-label="专题画布备份文件" accept=".json,application/json" onChange={(event) => {
+        <button type="button" onClick={() => setRefresh((value) => value + 1)}>{t("刷新知识原文")}</button>
+        <button type="button" disabled={!!saved.problem} onClick={() => download(latest.current.library)}>{t("备份全部专题")}</button>
+        <button type="button" onClick={() => file.current?.click()}>{t("导入备份")}</button>
+        <input type="file" ref={file} hidden aria-label={t("专题画布备份文件")} accept=".json,application/json" onChange={(event) => {
           void previewBackup(event.target.files?.[0]); event.target.value = ''
         }} />
       </div>
     </header>
-    {saved.problem && <p role="alert">{saved.problem}</p>}
-    {knowledgeError && <p role="alert">{knowledgeError}</p>}
-    {backup && <section className="topic-panel" aria-label="专题备份恢复预览">
-      <p>备份包含 {backup.boards.length} 张画布。确认后将替换本浏览器的全部专题。</p>
+    {saved.problem && <p role="alert">{t(saved.problem)}</p>}
+    {knowledgeError && <p role="alert">{t(knowledgeError)}</p>}
+    {backup && <section className="topic-panel" aria-label={t("专题备份恢复预览")}>
+      <p>{t("备份包含")} {backup.boards.length} {t("张画布。确认后将替换本浏览器的全部专题。")}</p>
       <div className="topic-actions"><button type="button" onClick={() => {
-        if (persist(backup, '已恢复专题备份。', true)) { histories.current.clear(); setBackup(undefined) }
-      }}>确认恢复全部专题</button><button type="button" onClick={() => setBackup(undefined)}>取消恢复</button></div>
+        if (persist(backup, t("已恢复专题备份。"), true)) { histories.current.clear(); setBackup(undefined) }
+      }}>{t("确认恢复全部专题")}</button><button type="button" onClick={() => setBackup(undefined)}>{t("取消恢复")}</button></div>
     </section>}
-    <section className="topic-panel topic-boards" aria-label="专题管理">
-      <label>专题<select value={board?.id ?? ''} onChange={(event) => persist({ ...saved.library, activeId: event.target.value || null }, '已切换专题。')}>
-        <option value="">选择已有专题</option>{saved.library.boards.map((entry) => <option key={entry.id} value={entry.id}>{entry.title}</option>)}
+    <section className="topic-panel topic-boards" aria-label={t("专题管理")}>
+      <label>{t("专题")}<select value={board?.id ?? ''} onChange={(event) => persist({ ...saved.library, activeId: event.target.value || null }, t("已切换专题。"))}>
+        <option value="">{t("选择已有专题")}</option>{saved.library.boards.map((entry) => <option key={entry.id} value={entry.id}>{entry.title}</option>)}
       </select></label>
-      <button type="button" disabled={!!saved.problem} onClick={() => saveNew(newBoard(crypto.randomUUID()))}><Plus size={16} />新建专题</button>
+      <button type="button" disabled={!!saved.problem} onClick={() => saveNew(newBoard(crypto.randomUUID()))}><Plus size={16} />{t("新建专题")}</button>
       {board && <>
-        <form key={board.id + board.title} onSubmit={rename}><label>专题名称<input name="boardTitle" required maxLength={120} defaultValue={board.title} /></label>
-          <button type="submit">重命名</button></form>
-        <button type="button" onClick={() => saveNew(copyBoard(board, () => crypto.randomUUID()))}>复制专题</button>
+        <form key={board.id + board.title} onSubmit={rename}><label>{t("专题名称")}<input name="boardTitle" required maxLength={120} defaultValue={board.title} /></label>
+          <button type="submit">{t("重命名")}</button></form>
+        <button type="button" onClick={() => saveNew(copyBoard(board, () => crypto.randomUUID()))}>{t("复制专题")}</button>
         <button type="button" onClick={() => {
-          if (!window.confirm(`删除专题「${board.title}」及其中的个人内容？`)) return
+          if (!window.confirm(t("删除专题「{0}」及其中的个人内容？", board.title))) return
           const boards = saved.library.boards.filter(({ id }) => id !== board.id)
-          if (persist({ ...saved.library, boards, activeId: boards[0]?.id ?? null }, '已删除专题。')) histories.current.delete(board.id)
-        }}>删除专题</button>
+          if (persist({ ...saved.library, boards, activeId: boards[0]?.id ?? null }, t("已删除专题。"))) histories.current.delete(board.id)
+        }}>{t("删除专题")}</button>
       </>}
     </section>
-    <p className="topic-status" role="status">{notice || '画布改动自动保存。'}</p>
+    <p className="topic-status" role="status">{t(notice) || t("画布改动自动保存。")}</p>
     {board && <BoardWorkspace key={board.id} board={board} base={base} view={view}
       history={histories.current.get(board.id) ?? emptyHistory()} save={saveBoard}
       onRead={(courseId) => { if (courseId && subject.subjectId !== courseId) setSubject(courseId) }} />}
@@ -147,6 +149,7 @@ function BoardWorkspace({ board, base, view, history, save, onRead }: {
   board: TopicBoard; base?: KnowledgeBase; view?: CourseView; history: CanvasHistory
   save: (board: TopicBoard, history?: CanvasHistory) => boolean; onRead: (courseId?: string) => void
 }) {
+  const {t} = useLanguage()
   const surface = useRef<HTMLDivElement>(null)
   const [selection, setSelection] = useState<ID[]>([])
   const [selectedGroup, setSelectedGroup] = useState<ID>()
@@ -219,19 +222,19 @@ function BoardWorkspace({ board, base, view, history, save, onRead }: {
     event.preventDefault()
     undo(key === 'y' || event.shiftKey ? 'redo' : 'undo')
   }}>
-    <div className="topic-actions topic-toolbar" aria-label="画布工具">
-      <button type="button" aria-pressed={mode === 'pan'} onClick={() => setMode('pan')}>平移</button>
-      <button type="button" aria-pressed={mode === 'select'} onClick={() => setMode('select')}>区域框选</button>
-      <button type="button" aria-label="缩小画布" onClick={() => camera(zoomAt(board.camera, midpoint(), board.camera.scale / 1.2))}>−</button>
-      <output aria-label="画布缩放">{Math.round(board.camera.scale * 100)}%</output>
-      <button type="button" aria-label="放大画布" onClick={() => camera(zoomAt(board.camera, midpoint(), board.camera.scale * 1.2))}>+</button>
-      <button type="button" onClick={() => camera({ ...defaultCamera })}>重置视图</button>
-      <button type="button" disabled={!history.past.length} onClick={() => undo('undo')}>撤销</button>
-      <button type="button" disabled={!history.future.length} onClick={() => undo('redo')}>重做</button>
-      <label>画布内搜索<input type="search" value={search} onChange={(event) => { setSearch(event.target.value); setFocusCard('') }} /></label>
-      <label>定位卡片<select value={focusCard} onChange={(event) => setFocusCard(event.target.value)}><option value="">{results.length ? '选择卡片' : '无匹配卡片'}</option>
+    <div className="topic-actions topic-toolbar" aria-label={t("画布工具")}>
+      <button type="button" aria-pressed={mode === 'pan'} onClick={() => setMode('pan')}>{t("平移")}</button>
+      <button type="button" aria-pressed={mode === 'select'} onClick={() => setMode('select')}>{t("区域框选")}</button>
+      <button type="button" aria-label={t("缩小画布")} onClick={() => camera(zoomAt(board.camera, midpoint(), board.camera.scale / 1.2))}>−</button>
+      <output aria-label={t("画布缩放")}>{Math.round(board.camera.scale * 100)}%</output>
+      <button type="button" aria-label={t("放大画布")} onClick={() => camera(zoomAt(board.camera, midpoint(), board.camera.scale * 1.2))}>+</button>
+      <button type="button" onClick={() => camera({ ...defaultCamera })}>{t("重置视图")}</button>
+      <button type="button" disabled={!history.past.length} onClick={() => undo('undo')}>{t("撤销")}</button>
+      <button type="button" disabled={!history.future.length} onClick={() => undo('redo')}>{t("重做")}</button>
+      <label>{t("画布内搜索")}<input type="search" value={search} onChange={(event) => { setSearch(event.target.value); setFocusCard('') }} /></label>
+      <label>{t("定位卡片")}<select value={focusCard} onChange={(event) => setFocusCard(event.target.value)}><option value="">{results.length ? t("选择卡片") : t("无匹配卡片")}</option>
         {results.map((card) => <option key={card.id} value={card.id}>{cardTitle(card, view)}</option>)}</select></label>
-      <button type="button" disabled={!focusCard} onClick={locate}>定位</button>
+      <button type="button" disabled={!focusCard} onClick={locate}>{t("定位")}</button>
     </div>
     <div className="topic-layout">
       <TopicCanvasSurface board={board} view={view} surface={surface} selection={actual} selectedGroup={group?.id} mode={mode}
@@ -241,7 +244,7 @@ function BoardWorkspace({ board, base, view, history, save, onRead }: {
         add={add} edit={edit} onRead={onRead} beforeTyping={() => { merge.current = undefined }}
         group={() => { const id = crypto.randomUUID(); edit((content) => groupCards(content, id, new Set(actual))); select(actual, id) }}
         remove={() => {
-          if (!window.confirm(`删除所选 ${actual.length} 张卡片及其连接？`)) return
+          if (!window.confirm(t("删除所选 {0} 张卡片及其连接？", actual.length))) return
           edit((content) => removeCards(content, new Set(actual))); select([])
         }} />
     </div>

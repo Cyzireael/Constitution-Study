@@ -5,7 +5,6 @@ import { DashboardPage } from '../pages/DashboardPage'
 import { ExercisesPage } from '../pages/ExercisesPage'
 import { SubjectivePage } from '../pages/SubjectivePage'
 import { WrongQuestionsPage } from '../pages/WrongQuestionsPage'
-import { ProgressPage } from '../pages/ProgressPage'
 import { NotFoundPage } from '../pages/NotFoundPage'
 import { useSubject } from '../core/SubjectContext'
 import { SubjectUnavailablePage } from '../components/SubjectUnavailablePage'
@@ -41,7 +40,6 @@ export function App() {
         <Route path="exercises" element={<SubjectPage><ExercisesPage /></SubjectPage>} />
         <Route path="subjective" element={<SubjectPage><SubjectivePage /></SubjectPage>} />
         <Route path="wrong-questions" element={<SubjectPage><WrongQuestionsPage /></SubjectPage>} />
-        <Route path="progress" element={<SubjectPage><ProgressPage /></SubjectPage>} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>
