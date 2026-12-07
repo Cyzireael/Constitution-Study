@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { BookMarked, ChevronDown, ChevronRight, Circle, GraduationCap } from 'lucide-react'
+import { BookMarked, ChevronDown, ChevronRight, Circle } from 'lucide-react'
 import { Link, Outlet, useLocation } from 'react-router-dom'
 import { navigation } from '../app/navigation'
 import { firstLecture, lectureFromPath } from '../content/knowledge/course-registry'
@@ -57,10 +57,6 @@ export function AppLayout() {
             </Link>
           ))}
         </nav>
-        <div className="sidebar-bottom">
-          {!isCyberpunkHome && <div className="sidebar-note"><GraduationCap size={21} strokeWidth={1.5} /><span>{t('从课程出发')}<br /><strong>{t('让知识有迹可循')}</strong></span></div>}
-          <div className="personal-label"><span className="avatar">{t('我')}</span><span>{t('个人复习空间')}<small>{t('专注于你的学习节奏')}</small></span></div>
-        </div>
       </aside>
       <div className="workspace">
         <header className="topbar">
