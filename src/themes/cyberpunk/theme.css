@@ -229,10 +229,6 @@
 [data-theme='cyberpunk'] .cyberpunk-study-home .subject-picker-control option {
   color: var(--subject-picker-control-select-color);
 }
-[data-theme='cyberpunk'] .cyberpunk-study-home .sidebar-bottom {
-  margin-block-start: 24px;
-  padding-block-start: 0;
-}
 
 
 [data-theme='cyberpunk'] .subject-hero {
