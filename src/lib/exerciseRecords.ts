@@ -1,9 +1,10 @@
-import { loadSubjectRecord, readSubjectRecord, saveSubjectRecord } from '../core/storage'
-import type { ExerciseQuestion } from '../content/types'
-import { validAnnotations } from './subjectiveAnnotations'
+import { loadSubjectRecord, readSubjectRecord, saveSubjectRecord } from '../core/storage.ts'
+import type { ExerciseQuestion } from '../content/types.ts'
+import { validAnnotations } from './subjectiveAnnotations.ts'
 
 export function isExerciseAnswerCorrect(question: ExerciseQuestion, selected: readonly string[]): boolean {
-  return selected.length === question.answer.length && selected.every((answer) => question.answer.includes(answer))
+  return question.type !== 'scenario' && selected.length === question.answer.length
+    && question.answer.every((answer) => selected.includes(answer))
 }
 
 export interface ExerciseAttemptRecord {

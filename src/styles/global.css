@@ -550,6 +550,9 @@ svg { flex-shrink: 0; }
 .exercise-feedback > strong { color: var(--heading, var(--text-body)); font-size: 13px; }
 .exercise-feedback > p { margin: 6px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .exercise-feedback-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.exercise-scenario-answer { display: grid; gap: 6px; color: var(--text-body); }
+.exercise-scenario-answer textarea { width: 100%; padding: 10px; resize: vertical; border: 1px solid var(--border); border-radius: var(--radius-control, 4px); background: var(--surface); color: inherit; font: inherit; }
+.exercise-scenario-answer textarea:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 .exercise-attempt-note { margin: 10px 0 0; color: var(--text-muted); font-size: 9px; }
 .exercise-step-nav { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .exercise-step-nav > span { color: var(--text-muted); font-size: 10px; }

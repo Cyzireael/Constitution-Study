@@ -24,6 +24,6 @@ export function WrongQuestionsPage() {
     <section className="wrong-book-toolbar"><div><CircleAlert size={18} /><span>{questions.length} {t("道错题")}</span></div><p>{t("答题记录与错题清单保存在当前学科的浏览器本地数据中。")}</p></section>
     {error && <p className="module-error" role="alert">{t(error)}</p>}
     {questions.length ? <ExerciseRunner key={wrongIds.join('|')} subjectId={subject.subjectId} questions={questions} wrongBookMode onWrongBookChange={() => setWrongIds(loadWrongQuestionIds(subject.subjectId))} /> : <div className="knowledge-empty"><CircleAlert size={23} /><h2>{t("错题本是空的")}</h2><p>{t("在章节练习提交答案后，可以主动将题目加入错题本。")}</p></div>}
-    {questions.length > 0 && <div className="wrong-book-list">{questions.map((question) => <button type="button" key={question.id} className="button button-secondary" onClick={() => remove(question.id)}><Trash2 size={15} />{t("移除「")}{question.id}」</button>)}</div>}
+    {questions.length > 0 && <div className="wrong-book-list">{questions.map((question) => <button type="button" key={question.id} className="button button-secondary" onClick={() => remove(question.id)}><Trash2 size={15} />{t("移除「")}{question.originalNumber ?? question.id}」</button>)}</div>}
   </>
 }
