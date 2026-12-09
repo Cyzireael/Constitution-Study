@@ -11,7 +11,7 @@
     "typecheck": "tsc -b",
     "knowledge:release": "node --experimental-strip-types scripts/production-knowledge.ts",
     "knowledge:release:check": "node --experimental-strip-types scripts/production-knowledge.ts --check",
-    "test": "node --experimental-strip-types --test tests/knowledge.test.ts tests/reading.test.ts tests/workspace.test.ts tests/graph.test.ts tests/comparison.test.ts tests/topic-canvas.test.ts tests/course-catalog.test.ts tests/constitution-batch.test.ts tests/personal-overlay.test.ts tests/structure.test.ts tests/pages-release.test.ts",
+    "test": "node --experimental-strip-types --test tests/knowledge.test.ts tests/reading.test.ts tests/workspace.test.ts tests/graph.test.ts tests/comparison.test.ts tests/topic-canvas.test.ts tests/course-catalog.test.ts tests/constitution-batch.test.ts tests/personal-overlay.test.ts tests/structure.test.ts tests/pages-release.test.ts tests/ethics-exercises.test.ts",
     "knowledge:register:lecture-02": "node --experimental-strip-types scripts/register-lecture-02.ts",
     "knowledge:import:lecture-01": "node --experimental-strip-types scripts/import-lecture-01.ts",
     "preview": "vite preview --host 127.0.0.1 --base /Constitution-Study/"
