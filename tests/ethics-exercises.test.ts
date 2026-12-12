@@ -1,5 +1,6 @@
 /// <reference lib="dom" />
 
+import { startRound } from '../src/lib/studyRound.ts'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
@@ -39,7 +40,12 @@ test('ethics exercise categories match the source order and reading chapters', (
   assert.ok(bank.every((q) => q.id === `ethics-exercise-${q.originalNumber}` && q.stem.trim() && q.explanation.trim()))
   assert.equal(constitution.length, 45)
   assert.ok(constitution.every((q) => !bank.some(({ id }) => id === q.id)))
-  assert.deepEqual(course.subjectiveQuestions, [])
+  assert.equal(course.subjectiveQuestions.length, 15)
+  course.subjectiveQuestions.forEach((question, index) => {
+    assert.equal(question.originalNumber, 'S' + String(index + 1).padStart(2, '0'))
+    assert.match(question.reference ?? '', /来源：/)
+    assert.ok(!bank.some(({ id }) => id === question.id))
+  })
 })
 
 test('choices require exact matching and scenarios are graded by self-assessment', () => {
@@ -79,9 +85,15 @@ test('exercise attempts, redoing and mistake book entries are scoped to the subj
     else Reflect.deleteProperty(globalThis, 'window')
   })
   const id = bank[0].id
+  assert.equal(startRound(bank, ethicsId, 'fresh').order.length, 81)
+  assert.equal(startRound(bank, ethicsId, 'featured').order.length, 2)
   assert.ok(recordExerciseAttempt(ethicsId, id, false))
   assert.ok(setWrongQuestion(ethicsId, id, true))
   assert.ok(recordExerciseAttempt(ethicsId, id, true))
+  assert.deepEqual(startRound(bank, ethicsId, 'wrong').order, [id])
+  assert.equal(startRound(bank, ethicsId, 'fresh').order.length, 80)
+  assert.equal(startRound(bank, ethicsId, 'review').order.length, 0)
+  assert.equal(loadExerciseProgress(ethicsId).attempts[id].streak, 1)
   assert.deepEqual(loadWrongQuestionIds(ethicsId), [id])
   assert.deepEqual(loadWrongQuestionIds('constitution'), [])
   assert.deepEqual(loadExerciseProgress('constitution').attempts, {})
@@ -89,4 +101,32 @@ test('exercise attempts, redoing and mistake book entries are scoped to the subj
   assert.deepEqual([attempts, correct, lastCorrect], [2, 1, true])
   assert.ok(setWrongQuestion(ethicsId, id, false))
   assert.deepEqual(loadWrongQuestionIds(ethicsId), [])
+})
+
+test('restoring a shuffled round keeps the order and partially written response', (t) => {
+  const round = startRound(bank, ethicsId, 'random')
+  assert.equal(new Set(round.order).size, bank.length)
+  round.current = round.order[4]
+  round.responses[round.current] = { draft: 'unfinished' }
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'localStorage')
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: () => JSON.stringify(round) } })
+  t.after(() => {
+    if (original) Object.defineProperty(globalThis, 'localStorage', original)
+    else Reflect.deleteProperty(globalThis, 'localStorage')
+  })
+  assert.deepEqual(startRound(bank, ethicsId, 'random', 'practice'), round)
+  assert.equal(startRound(bank.slice(0, 4), ethicsId, 'random', 'practice').order.length, 4)
+})
+
+test('review links resolve inside the intended course', () => {
+  const mapping = JSON.parse(readFileSync(new URL('../src/subjects/constitution/exercise-reading.json', import.meta.url), 'utf8'))
+  for (const chapter of new Set(constitution.map(question => question.chapterId))) {
+    const lecture = chapter.slice(1, 3)
+    const snapshot = JSON.parse(readFileSync(new URL('../pages-public/local-knowledge/lecture-' + lecture + '.json', import.meta.url), 'utf8'))
+    assert.ok(snapshot.nodes.some((node: { id: string }) => node.id === mapping[chapter]))
+  }
+  for (const question of [...bank, ...course.subjectiveQuestions]) {
+    const id = question.knowledgePointIds[0] ?? question.chapterId
+    assert.ok(reading.nodes.some((node: { id: string }) => node.id === id))
+  }
 })

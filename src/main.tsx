@@ -6,6 +6,8 @@ import { SubjectProvider } from './core/SubjectContext'
 import { LanguageProvider } from './core/LanguageContext'
 import { ThemeProvider } from './core/ThemeContext'
 import './styles/global.css'
+import './styles/study.css'
+import './styles/reader-chrome.css'
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

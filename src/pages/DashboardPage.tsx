@@ -1,3 +1,5 @@
+import { restoreWorkspace, workspaceKey } from '../content/knowledge/workspace'
+import { loadExerciseProgress, loadSubjectiveAnswers, loadWrongQuestionIds } from '../lib/exerciseRecords'
 import { ArrowUpRight } from 'lucide-react'
 import { useEffect, useState, type CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
@@ -21,12 +23,26 @@ function SubjectHome({ subject }: { subject: SubjectConfig }) {
   const heroTitle = subject.homepage.englishName.toUpperCase()
   const course = subject.enabled ? subject.courseData : null
   const lecture = subject.enabled ? registeredLectures.find(({ courseId }) => courseId === subject.subjectId) : undefined
-  const readingPath = lecture?.path ?? '/reading'
+  const [lastTab] = useState(() => {
+    try {
+      const state = restoreWorkspace(localStorage.getItem(workspaceKey))
+      const active = state.active[state.focus]
+      return state.tabs.find(tab => tab.id === active && registeredLectures.some(item =>
+        item.courseId === subject.subjectId && item.id === (tab.lectureId ?? 'lecture-01')))
+    } catch { return undefined }
+  })
+  const [lastTitle, setLastTitle] = useState('')
+  const readingPath = lastTab && (lastTab.at || lastTab.unit || lastTab.scroll) ? '/reading' : lecture?.path ?? '/reading'
   const accessToExercises = !lecture && !!course
+  const { attempts } = loadExerciseProgress(subject.subjectId)
+  const completed = course?.exercises.filter(q => attempts[q.id]?.attempts).length ?? 0
+  const mistakes = loadWrongQuestionIds(subject.subjectId).length
+  const drafts = loadSubjectiveAnswers(subject.subjectId)
+  const written = course?.subjectiveQuestions.filter(q => drafts[q.id]?.originalAnswer.trim()).length ?? 0
   const studyEntries = [
-    { path: readingPath, title: '课程阅读', description: '沿课程目录阅读知识单元。' },
-    { path: '/exercises', title: '章节练习', description: '按章节检验理解。' },
-    { path: '/subjective', title: '主观题训练', description: '练习论证与表达。' },
+    { path: readingPath, title: '课程阅读', description: lastTitle ? t('继续阅读 · {0}', lastTitle) : '沿课程目录阅读知识单元。' },
+    { path: '/exercises', title: '章节练习', description: completed ? t('已练 {0}/{1} · 错题 {2}', completed, course?.exercises.length, mistakes) : '按章节检验理解。' },
+    { path: '/subjective', title: '主观题训练', description: written ? t('已作答 {0}/{1}', written, course?.subjectiveQuestions.length) : '练习论证与表达。' },
   ]
   const [knowledgeCount, setKnowledgeCount] = useState<number | undefined>(() => {
     if (lecture) return undefined
@@ -38,9 +54,11 @@ function SubjectHome({ subject }: { subject: SubjectConfig }) {
     if (!lecture) return
     return watchCourseCatalog((catalog) => {
       const nodes = catalog.learning?.base.nodes ?? catalog.base.nodes
+      const last = nodes.find(node => node.id === (lastTab?.unit ?? lastTab?.at))
+      if (last) setLastTitle(last.title)
       setKnowledgeCount(nodes.filter(({ subjectId }) => subjectId === lecture.subjectId).length)
     }, () => setKnowledgeCount(undefined))
-  }, [lecture])
+  }, [lecture, lastTab])
   const statistics = [
     { label: '知识点', value: knowledgeCount ?? '—', unit: '个' },
     { label: '章节练习', value: course?.exercises.length ?? 0, unit: '题' },
@@ -51,29 +69,24 @@ function SubjectHome({ subject }: { subject: SubjectConfig }) {
     <section className="subject-hero" aria-labelledby="editorial-title">
       <div className="subject-hero-panel">
         {theme.id === 'cyberpunk' && <>
-          <svg className="subject-hero-trace trace-top-left" width="136" height="48" viewBox="0 0 136 48" aria-hidden="true">
-            <path d="M3 44V3H80V10H108" />
-            <circle cx="3" cy="44" r="2" /><circle cx="108" cy="10" r="2" />
-            <path d="M20 9H58M117 3H134" opacity=".62" />
+          <svg className="subject-hero-trace trace-top-right" viewBox="0 0 360 148" aria-hidden="true">
+            <path d="M0 0l18 18h142l16 16h110l46 46v42l28 28" opacity=".46" />
+            <path d="M52 26h104l16 16h110l42 42v32" />
+            <path d="M126 34h26l16 16h110l38 38v12" opacity=".65" />
+            <path d="M200 0l18 18h76l54 54h12M234 0l10 10h54l46 46h16" opacity=".55" />
+            <path d="M190 26h100l50 50v22l20 20" strokeWidth="2" />
+            <path d="M271 0h34l40 40h15V0Z" fill="currentColor" stroke="none" opacity=".32" />
+            <path d="M72 12l8-8m0 8 8-8m0 8 8-8m0 8 8-8m0 8 8-8" strokeWidth="3" />
+            <circle cx="52" cy="26" r="3" /><circle cx="126" cy="34" r="2" />
+            <circle cx="324" cy="116" r="3" /><circle cx="316" cy="100" r="2" />
           </svg>
-          <svg className="subject-hero-trace trace-top-right" width="160" height="61" viewBox="0 0 160 61" aria-hidden="true">
-            <path d="M4 4H94V12H149V40H137V57" />
-            <circle cx="4" cy="4" r="2" /><circle cx="137" cy="57" r="2" />
-            <path d="M116 4H157V35M106 18H139" opacity=".57" />
-          </svg>
-          <svg className="subject-hero-trace trace-left" width="12" height="98" viewBox="0 0 12 98" aria-hidden="true">
-            <path d="M3 4V62H9V94" />
-            <circle cx="3" cy="4" r="2" /><circle cx="9" cy="94" r="2" />
-          </svg>
-          <svg className="subject-hero-trace trace-right" width="46" height="93" viewBox="0 0 46 93" aria-hidden="true">
-            <path d="M42 4V41H23V69H4" />
-            <circle cx="4" cy="69" r="2" />
-            <path d="M33 23V34H16V52M42 74V90" opacity=".56" />
-          </svg>
-          <svg className="subject-hero-trace trace-bottom" width="172" height="23" viewBox="0 0 172 23" aria-hidden="true">
-            <path d="M4 4V18H76V10H146" />
-            <circle cx="4" cy="4" r="2" /><circle cx="146" cy="10" r="2" />
-            <path d="M90 20H134M152 20H170" opacity=".6" />
+          <svg className="subject-hero-trace trace-bottom" viewBox="0 0 300 82" aria-hidden="true">
+            <path d="M0 0l34 34v12l16 16h116l12-12h62" />
+            <path d="M0 12l26 26v12l20 20h124l12-12h34" opacity=".55" />
+            <path d="M0 30l40 40v12M98 82l6-6h72l10-10h84l16 16" opacity=".65" />
+            <path d="M0 48l34 34H0Z" fill="currentColor" stroke="none" opacity=".4" />
+            <path d="M194 78l7-7m1 7 7-7m1 7 7-7m1 7 7-7" strokeWidth="3" />
+            <circle cx="240" cy="50" r="3" /><circle cx="216" cy="58" r="2" />
           </svg>
         </>}
         <div className="subject-hero-meta" lang="en">

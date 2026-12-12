@@ -1,0 +1,42 @@
+.exercise-workspace, .subjective-question-card { scroll-margin-top: 84px; }
+.exercise-workspace { grid-template-columns: minmax(0, 1fr); }
+.exercise-toolbar .chapter-filter, .exercise-toolbar .chapter-select-wrap, .study-controls { min-width: 0; max-width: 100%; }
+.exercise-toolbar select, .study-controls select { max-width: 100%; text-overflow: ellipsis; }
+.exercise-toolbar .chapter-filter:nth-child(2) { margin-right: auto; }
+.exercise-toolbar .chapter-filter:nth-child(2) select { min-width: 0; }
+.exercise-workspace .exercise-option, .exercise-workspace .exercise-feedback, .study-reference p { font-size: 15px; line-height: 1.85; }
+.exercise-workspace .exercise-question-card h2 { font-size: clamp(18px, 1.5vw, 20px); }
+.exercise-workspace .exercise-question-tags span, .exercise-workspace .exercise-attempt-note, .exercise-step-nav > span, .exercise-toolbar .exercise-question-count { font-size: 12px; }
+.study-sheet, .study-reference { color: var(--text-body); font-size: 13px; }
+.study-sheet summary, .study-reference summary { cursor: pointer; padding: 8px 0; }
+.study-sheet summary { display: flex; align-items: center; gap: 12px; }
+.study-sheet summary span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.study-sheet summary span:last-child { margin-left: auto; white-space: nowrap; color: var(--primary); font-variant-numeric: tabular-nums; }
+.study-sheet summary::after { content: '⌄'; color: var(--primary); }
+.study-sheet[open] summary::after { transform: rotate(180deg); }
+.study-sheet[open] summary { margin-bottom: 8px; }
+.study-grid { display: grid; grid-template-columns: repeat(auto-fill,minmax(50px,1fr)); gap: 5px; padding: 12px 0; }
+.study-grid button, .study-controls select, .study-remove {
+  padding: 7px; background: var(--surface); border: 1px solid var(--border-default);
+  color: var(--text-body); font: inherit; cursor: pointer;
+}
+.study-grid button[data-state="回答正确"] { color: var(--palette-positive-text, var(--primary)); }
+.study-grid button[data-state="回答错误"], .study-caution { color: var(--palette-danger, var(--primary)); }
+.study-grid button[data-state="已填写"], .study-grid button[data-state="待自评"] { text-decoration: underline; }
+.study-grid button[aria-current], .study-grid button:hover { outline: 2px solid var(--primary); outline-offset: -2px; }
+.study-controls { display: flex; gap: 10px 18px; align-items: center; flex-wrap: wrap; }
+.study-controls label { cursor: pointer; }
+.study-controls input { accent-color: var(--primary); }
+.study-reference { margin-top: 15px; border-top: 1px solid var(--border-default); }
+.study-reference p { white-space: pre-wrap; }
+.study-reading a { color: var(--primary); text-decoration: underline; text-underline-offset: 3px; }
+.study-remove { margin-left: auto; order: 1; font-size: 12px; }
+@media (max-width: 680px) {
+  .exercise-toolbar { display: grid; grid-template-columns: minmax(0,1fr) minmax(0, 38%); gap: 10px; padding: 12px; }
+  .exercise-toolbar .chapter-filter { align-self: end; }
+  .exercise-toolbar .chapter-filter:nth-child(2) { margin: 0; }
+  .exercise-toolbar select { min-width: 0; }
+  .exercise-toolbar .exercise-question-count { grid-column: 1 / -1; }
+  .exercise-toolbar .chapter-select-wrap, .exercise-toolbar select { width: 100%; }
+  .study-grid { grid-template-columns: repeat(auto-fill,minmax(42px,1fr)); }
+}

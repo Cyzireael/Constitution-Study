@@ -36,8 +36,8 @@ export function ThemePicker() {
   return <div className="theme-picker" ref={containerRef} onBlur={(event) => {
     if (event.relatedTarget instanceof Node && !event.currentTarget.contains(event.relatedTarget)) setOpen(false)
   }}>
-    <button ref={triggerRef} className="theme-trigger" type="button" aria-label={t("选择外观主题")} aria-expanded={open} aria-controls={panelId} aria-haspopup="dialog" onClick={() => setOpen((value) => !value)}>
-      <Palette size={16} /><span>{t("外观主题")}</span>
+    <button ref={triggerRef} className="theme-trigger" title={t("外观主题")} type="button" aria-label={t("选择外观主题")} aria-expanded={open} aria-controls={panelId} aria-haspopup="dialog" onClick={() => setOpen((value) => !value)}>
+      <Palette size={17} />
     </button>
     {open && <section id={panelId} className="theme-menu" role="dialog" aria-label={t("外观主题选择")}>
       <div className="theme-menu-heading"><div><h2>{t("外观主题")}</h2><p>{t("全站生效，与学习学科独立保存。")}</p></div><button className="icon-button" type="button" aria-label={t("关闭主题选择")} onClick={() => { setOpen(false); triggerRef.current?.focus() }}><X size={15} /></button></div>

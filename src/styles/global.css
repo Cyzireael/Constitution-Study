@@ -606,7 +606,6 @@ svg { flex-shrink: 0; }
 .annotation-color-label select option:checked { color: #ffffff; background-color: #40586a; }
 .annotation-color-label:focus-within { outline: 2px solid var(--focus-visible-outline); outline-offset: 1px; border-radius: var(--radius-control, 5px); }
 .annotation-toolbar-divider { width: 1px; height: 24px; margin: 0 5px; background: var(--border-default); }
-.annotation-editor-hint { margin: 0; padding: 7px 10px; border: 1px solid var(--border-default); border-bottom: 0; color: var(--text-muted); font-size: 11px; line-height: 1.7; }
 .annotation-text-surface { position: relative; min-width: 0; background: var(--surface); border-radius: 0 0 var(--radius-control, 5px) var(--radius-control, 5px); }
 .subjective-answer-fields .annotation-text-surface textarea, .annotated-answer-editor .annotation-text-mirror { margin: 0; padding: 12px; border: 1px solid var(--border-default); border-radius: 0 0 var(--radius-control, 5px) var(--radius-control, 5px); font: 12px/1.8 "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif; letter-spacing: normal; text-align: start; text-indent: 0; white-space: pre-wrap; overflow-wrap: break-word; word-break: normal; tab-size: 8; }
 .annotation-text-mirror { position: absolute; inset: 0 auto auto 0; pointer-events: none; overflow: hidden; color: var(--text-body); border-color: transparent; }
