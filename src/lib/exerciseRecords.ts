@@ -10,6 +10,8 @@ export function isExerciseAnswerCorrect(question: ExerciseQuestion, selected: re
 export interface ExerciseAttemptRecord {
   attempts: number
   correct: number
+  streak?: number
+  lastMistake?: string[]
   lastCorrect: boolean | null
   lastAnsweredAt: string | null
 }
@@ -21,27 +23,45 @@ const emptyProgress = (): ExerciseProgressData => ({ version: 1, attempts: {} })
 
 export function loadExerciseProgress(subjectId: string): ExerciseProgressData {
   const value = loadSubjectRecord<Partial<ExerciseProgressData>>(subjectId, 'exercise-progress')
+  return parseExerciseProgress(value)
+}
+
+export function parseExerciseProgress(value: Partial<ExerciseProgressData> | null): ExerciseProgressData {
   if (!value || value.version !== 1 || !value.attempts || typeof value.attempts !== 'object' || Array.isArray(value.attempts)) return emptyProgress()
   const attempts: Record<string, ExerciseAttemptRecord> = {}
   for (const [id, item] of Object.entries(value.attempts)) {
     if (!item || !Number.isInteger(item.attempts) || item.attempts < 0 || !Number.isInteger(item.correct) || item.correct < 0 || item.correct > item.attempts) continue
     if (item.lastCorrect !== null && typeof item.lastCorrect !== 'boolean') continue
     if (item.lastAnsweredAt !== null && typeof item.lastAnsweredAt !== 'string') continue
+    if (item.streak !== undefined && (!Number.isInteger(item.streak) || item.streak < 0 || item.streak > item.correct)) continue
+    if (item.lastMistake !== undefined && (!Array.isArray(item.lastMistake) || !item.lastMistake.every(letter => typeof letter === 'string'))) continue
     attempts[id] = item
   }
   return { version: 1, attempts }
 }
 
-export function recordExerciseAttempt(subjectId: string, questionId: string, correct: boolean): boolean {
+export function recordExerciseAttempt(subjectId: string, questionId: string, correct: boolean, selected?: string[]): boolean {
+  return recordAttempts(subjectId, [{ questionId, correct, selected }])
+}
+
+export function recordAttempts(subjectId: string, results: {questionId: string; correct: boolean; selected?: string[]}[]): boolean {
   const stored = readSubjectRecord(subjectId, 'exercise-progress')
   if (stored.error || (stored.raw !== null && (!stored.value || typeof stored.value !== 'object' || (stored.value as Partial<ExerciseProgressData>).version !== 1 || !('attempts' in stored.value)))) return false
   const current = loadExerciseProgress(subjectId)
-  const old = current.attempts[questionId] ?? { attempts: 0, correct: 0, lastCorrect: null, lastAnsweredAt: null }
-  current.attempts[questionId] = {
-    attempts: old.attempts + 1,
-    correct: old.correct + (correct ? 1 : 0),
-    lastCorrect: correct,
-    lastAnsweredAt: new Date().toISOString(),
+  if (stored.raw !== null) {
+    const previous = (stored.value as ExerciseProgressData).attempts
+    if (!previous || typeof previous !== 'object' || Array.isArray(previous) || Object.keys(previous).length !== Object.keys(current.attempts).length) return false
+  }
+  for (const { questionId, correct, selected } of results) {
+    const old = current.attempts[questionId]
+    current.attempts[questionId] = {
+      attempts: (old?.attempts ?? 0) + 1,
+      correct: (old?.correct ?? 0) + Number(correct),
+      lastCorrect: correct,
+      lastAnsweredAt: new Date().toISOString(),
+      streak: correct ? (old?.streak ?? 0) + 1 : 0,
+      lastMistake: !correct && selected?.length ? selected : old?.lastMistake,
+    }
   }
   return saveSubjectRecord(subjectId, 'exercise-progress', current)
 }
@@ -77,7 +97,7 @@ export interface SubjectiveFieldAnnotations { marks: SubjectiveTextMark[]; comme
 // Additive annotation schema: keep v1 text fields intact for existing answers.
 interface SubjectiveAnswerData { version: 1; annotationVersion?: 1; answers: Record<string, SubjectiveAnswerDraft> }
 
-function validSubjectiveData(value: unknown): value is SubjectiveAnswerData {
+export function validSubjectiveData(value: unknown): value is SubjectiveAnswerData {
   if (!value || typeof value !== 'object') return false
   const data = value as SubjectiveAnswerData
   if (data.version !== 1 || (data.annotationVersion !== undefined && data.annotationVersion !== 1) || !data.answers || typeof data.answers !== 'object' || Array.isArray(data.answers)) return false

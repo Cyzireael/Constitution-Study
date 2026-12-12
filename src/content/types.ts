@@ -25,6 +25,8 @@ export interface SubjectiveQuestion {
   chapterTitle: string
   type: '简答题' | '论述题' | '材料分析题'
   knowledgePointIds: string[]
+  originalNumber?: string
+  reference?: string
   prompt: string
   material?: string
 }

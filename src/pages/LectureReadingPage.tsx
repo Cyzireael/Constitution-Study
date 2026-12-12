@@ -1,7 +1,8 @@
+import { ReadingMenu } from '../components/ReadingMenu'
 import { useLanguage } from '../core/LanguageContext'
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { AlignLeft, BookOpen, Check, ChevronDown, Columns3, FileText, LocateFixed, Network, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
+import { AlignLeft, Ellipsis, Check, ChevronDown, Columns3, FileText, LocateFixed, Network, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
 import { useSubject } from '../core/SubjectContext'
 import { watchCourseCatalog } from '../content/knowledge/course-browser'
 import type { Catalog, CourseView } from '../content/knowledge/course-catalog'
@@ -66,7 +67,7 @@ function LectureReader({ fallback }: { fallback: Lecture }) {
   </>
 }
 
-function ReadingWorkspace({ lecture, lectures, roots, view, catalog, tab, onScrollPosition, directoryOpen, onDirectoryToggle }: {
+function ReadingWorkspace({ lecture, lectures, roots, view, catalog, tab, onScrollPosition, directoryOpen: wideOpen, onDirectoryToggle }: {
   lecture: Lecture; lectures: Lecture[]; roots: ID[]; view: CourseView; catalog: Catalog; tab: Tab; onScrollPosition: (scroll: number) => void
   directoryOpen: boolean; onDirectoryToggle: () => void
 }) {
@@ -85,6 +86,18 @@ function ReadingWorkspace({ lecture, lectures, roots, view, catalog, tab, onScro
   const directory = useRef<HTMLElement>(null)
   const pane = useRef<HTMLElement>(null)
   const frame = useRef(0)
+  const [compact, setCompact] = useState(false)
+  const [drawerOpen, setDrawerOpen] = useState(false)
+  const directoryOpen = compact ? drawerOpen : wideOpen
+  useLayoutEffect(() => {
+    const container = pane.current?.closest('.workspace-pane')
+    if (!container) return
+    const observer = new ResizeObserver(([entry]) => {
+      setCompact(entry.contentRect.width <= 780)
+    })
+    observer.observe(container)
+    return () => observer.disconnect()
+  }, [])
   const directoryToggleLabel = t(directoryOpen ? '收起课程目录' : '展开课程目录')
 
   function href(id?: ID, scopedUnit?: ID) {
@@ -155,57 +168,55 @@ function ReadingWorkspace({ lecture, lectures, roots, view, catalog, tab, onScro
 
   return <div className="lecture-reading">
     <header className="reading-header">
-      <div><h1>{lecture.courseTitle}{lecture.title}</h1><p>{active ? nodeAt(view, active)?.title : lecture.courseTitle}</p></div>
+      <div className="reading-title">
+        {lectures.length > 1 ? <ReadingMenu className="lecture-menu" label={t("切换讲次，当前{0}", lecture.title)}
+          trigger={<h1>{lecture.courseTitle}{lecture.title}<ChevronDown size={18} /></h1>}>
+          {lectures.map(item => <Link key={item.id} to={readingHref(item)} aria-current={lecture.id === item.id ? 'page' : undefined}>
+            {item.title}{lecture.id === item.id && <Check size={15} />}
+          </Link>)}
+        </ReadingMenu> : <h1>{lecture.courseTitle}{lecture.title}</h1>}
+        <p>{active ? nodeAt(view, active)?.title : lecture.courseTitle}</p>
+      </div>
       <div className="reading-controls">
-        {lectures.length > 1 && <details className="reading-course" onBlur={(event) => {
-          if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false
-        }} onKeyDown={(event) => {
-          if (event.key !== 'Escape' || !event.currentTarget.open) return
-          event.preventDefault()
-          event.currentTarget.open = false
-          event.currentTarget.querySelector('summary')?.focus()
-        }}>
-          <summary className="reading-control" aria-label={t("切换讲次，当前{0}", lecture.title)}>
-            <BookOpen aria-hidden="true" /><span>{lecture.title}</span><ChevronDown className="reading-course-chevron" aria-hidden="true" />
-          </summary>
-          <nav className="reading-course-options" aria-label={t("切换讲次")}>
-            {lectures.map((item) => <Link key={item.id} to={readingHref(item)}
-              aria-current={lecture.id === item.id ? 'page' : undefined} onClick={(event) => {
-                const picker = event.currentTarget.closest('details')
-                if (picker) {
-                  picker.open = false
-                  picker.querySelector('summary')?.focus()
-                }
-              }}>{item.title}{lecture.id === item.id && <Check aria-hidden="true" />}</Link>)}
-          </nav>
-        </details>}
-        <div className="reading-segments" role="group" aria-label={t("阅读模式")}>
+        {compact && <button type="button" className="compact-directory" title={directoryToggleLabel}
+          aria-label={directoryToggleLabel} aria-controls={directoryId} aria-expanded={drawerOpen}
+          onClick={() => setDrawerOpen(!drawerOpen)}><PanelLeftOpen size={17} /></button>}
+        <ReadingMenu className="mode-menu" label={t('阅读模式') + ' · ' + t(selectedUnit ? '独立单元' : '连续阅读')}
+          trigger={<>{t(selectedUnit ? '独立单元' : '连续阅读')}<ChevronDown size={14} /></>}>
           <Link className="reading-control" to={href(active)} aria-current={!selectedUnit ? 'true' : undefined}>
             <AlignLeft aria-hidden="true" />{t("连续阅读")}
           </Link>
           <Link className="reading-control" to={href(active ?? roots[0], active ?? roots[0])} aria-current={selectedUnit ? 'true' : undefined}>
             <FileText aria-hidden="true" />{t("独立单元")}
           </Link>
-        </div>
-        <div className="reading-tools" role="group" aria-label={t("知识工具")}>
+        </ReadingMenu>
+        <ReadingFavorites ids={catalog.favorites ?? []} view={view} lectures={lectures}
+          href={id=>href(id,selectedUnit ? id : undefined)}/>
+        <ReadingMenu className="knowledge-menu" label={t('知识工具')} trigger={<Ellipsis size={19} />}>
           <Link className="reading-control" title={t("局部图谱")} to={active ? `/graph?node=${encodeURIComponent(active)}` : '/graph'}>
             <Network aria-hidden="true" />{t("图谱")}
           </Link>
           {active && <Link className="reading-control" title={t("加入对比")} to={`/compare?add=${encodeURIComponent(active)}`}>
             <Columns3 aria-hidden="true" />{t("对比")}
           </Link>}
-        </div>
-        <ReadingFavorites ids={catalog.favorites ?? []} view={view} lectures={lectures}
-          href={id=>href(id,selectedUnit ? id : undefined)}/>
+        </ReadingMenu>
       </div>
     </header>
-    <div className="reading-layout" data-directory-closed={!directoryOpen || undefined}>
+    <div className="reading-layout" data-compact={compact || undefined} onKeyDown={event => {
+      if (compact && drawerOpen && event.key === 'Escape') {
+        setDrawerOpen(false)
+        event.currentTarget.parentElement?.querySelector<HTMLButtonElement>('.compact-directory')?.focus()
+      }
+    }} data-directory-closed={!directoryOpen || undefined}>
+      {compact && drawerOpen && <button className="directory-shade" aria-label={t('收起课程目录')} onClick={() => setDrawerOpen(false)} />}
       <div className="reading-directory-shell">
-        <button type="button" className="reading-control reading-directory-toggle" aria-label={directoryToggleLabel}
-          title={directoryToggleLabel} aria-expanded={directoryOpen} aria-controls={directoryId} onClick={onDirectoryToggle}>
+        {(!compact || drawerOpen) && <button type="button" className="reading-control reading-directory-toggle" aria-label={directoryToggleLabel}
+          title={directoryToggleLabel} aria-expanded={directoryOpen} aria-controls={directoryId} onClick={compact ? () => setDrawerOpen(!drawerOpen) : onDirectoryToggle}>
           {directoryOpen ? <PanelLeftClose aria-hidden="true" /> : <PanelLeftOpen aria-hidden="true" />}
-        </button>
-        <nav ref={directory} id={directoryId} inert={!directoryOpen} className="reading-directory" aria-label={t("{0}目录", lecture.title)}>
+        </button>}
+        <nav onClick={event => {
+          if (compact && event.target instanceof Element && event.target.closest('a')) setDrawerOpen(false)
+        }} ref={directory} id={directoryId} inert={!directoryOpen} className="reading-directory" aria-label={t("{0}目录", lecture.title)}>
           <div className="reading-directory-header"><h2>{t("目录")}</h2><button type="button" onClick={locateCurrent}><LocateFixed size={15} />{t("定位当前")}</button></div>
           <div className="reading-directory-list"><StructureDirectory catalog={catalog} lecture={lecture} roots={roots}
             active={active} collapsed={collapsed} reveal={reveal} href={(id)=>href(id,selectedUnit?id:undefined)}
@@ -217,7 +228,7 @@ function ReadingWorkspace({ lecture, lectures, roots, view, catalog, tab, onScro
             })}/></div>
         </nav>
       </div>
-      <section ref={pane} className="reading-pane" aria-label={t("阅读正文")} tabIndex={0} onScroll={readPosition}>
+      <section inert={compact && drawerOpen} ref={pane} className="reading-pane" aria-label={t("阅读正文")} tabIndex={0} onScroll={readPosition}>
         {unavailable && <p role="status" className="structure-missing">{t("原阅读位置已删除或当前不可用。可从目录选择其他单元。")}</p>}
         {tab.unit && selectedUnit && tab.unit!==selectedUnit && <p role="status" className="structure-missing">{t("原单元已合并，现显示合并目标。")}</p>}
         {(selectedUnit ? [selectedUnit] : roots).map((id) => <ReadingEntry key={id} entry={{ kind: 'node', id }}

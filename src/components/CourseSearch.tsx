@@ -22,6 +22,19 @@ export function CourseSearch() {
   const [failed, setFailed] = useState(false)
   const { subject, setSubject } = useSubject()
   const navigate = useNavigate()
+  const terms = query.trim().toLowerCase().split(/\s+/)
+  const matches = (text: string) => terms.every(term => text.toLowerCase().includes(term))
+  const practice = query.trim() && !lectureId ? [
+    ...(subject.courseData?.exercises ?? []).filter(q => matches([q.originalNumber, q.stem, ...q.options].join(' ')))
+      .map(q => ({ id: q.id, title: q.stem, path: '/exercises', label: '章节练习', number: q.originalNumber })),
+    ...(subject.courseData?.subjectiveQuestions ?? []).filter(q => matches(q.originalNumber + ' ' + q.prompt))
+      .map(q => ({ id: q.id, title: q.prompt, path: '/subjective', label: '主观题训练', number: q.originalNumber })),
+  ].slice(0, 8) : []
+  function openQuestion(item: typeof practice[number]) {
+    if (!confirmDrafts()) return
+    dialog.current?.close()
+    navigate(item.path + '?question=' + encodeURIComponent(item.id))
+  }
   const results = searchKnowledge(loaded?.index.filter((hit) => !lectureId || loaded.catalog.view.lectureFor(hit.id)?.id === lectureId) ?? [], query)
 
   useEffect(() => {
@@ -60,11 +73,11 @@ export function CourseSearch() {
   }
 
   return <>
-    <button type="button" className="course-search-open" onClick={show}><Search size={16} />{t("搜索")} <kbd>Ctrl+K</kbd></button>
+    <button type="button" className="course-search-open" title={t("搜索") + " · Ctrl+K"} aria-label={t("搜索")} onClick={show}><Search size={17} /></button>
     <dialog ref={dialog} className="course-search" aria-labelledby="course-search-title">
       <header><h2 id="course-search-title">{t("全局搜索")}</h2><div className="course-search-header-actions"><LanguageToggle /><button type="button" aria-label={t("关闭搜索")} onClick={() => dialog.current?.close()}><X size={18} /></button></div></header>
-      <form onSubmit={(event) => { event.preventDefault(); if (results[0]) open(results[0], false) }}>
-        <input ref={field} value={query} onChange={(event) => setQuery(event.target.value)} aria-label={t("搜索课程内容")} placeholder={t("搜索标题、正文、法条或案例")} />
+      <form onSubmit={(event) => { event.preventDefault(); if (practice[0]) openQuestion(practice[0]); else if (results[0]) open(results[0], false) }}>
+        <input ref={field} value={query} onChange={(event) => setQuery(event.target.value)} aria-label={t("搜索课程内容")} placeholder={t("搜索课程、题干或原题号")} />
       </form>
       {loaded && <label className="course-search-scope">{t("讲次")}
         <select value={lectureId} onChange={(event) => setLectureId(event.target.value)}>
@@ -72,8 +85,13 @@ export function CourseSearch() {
             <option key={lecture.id} value={lecture.id}>{lecture.courseTitle} · {lecture.title}</option>)}
         </select>
       </label>}
-      <p role="status">{failed ? t("课程数据暂不可用，请重新打开搜索重试。") : !loaded ? t("正在加载课程知识库…") : !query.trim() ? t("输入要查找的课程内容") : results.length ? t("显示 {0} 条结果", results.length) : t("当前讲次范围内没有匹配结果。")}</p>
-      <ul>{results.map((hit) => {
+      <p role="status">{failed ? t("课程数据暂不可用，请重新打开搜索重试。") : !loaded ? t("正在加载课程知识库…") : !query.trim() ? t("输入要查找的课程内容") : results.length + practice.length ? t("显示 {0} 条结果", results.length + practice.length) : t("当前讲次范围内没有匹配结果。")}</p>
+      <ul>{practice.map(item => <li key={item.id}>
+        <button type="button" className="search-result" onClick={() => openQuestion(item)}>
+          <strong>{subject.name} · {t(item.label)} {item.number}</strong>
+          <small>{item.title.slice(0, 100)}</small>
+        </button>
+      </li>)}{results.map((hit) => {
         const lecture = loaded?.catalog.view.lectureFor(hit.id)
         const searchTerm = query.trim().split(/\s+/)[0]
         const found = hit.text.toLowerCase().indexOf(searchTerm.toLowerCase())

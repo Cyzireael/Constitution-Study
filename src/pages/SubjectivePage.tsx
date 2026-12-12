@@ -1,3 +1,4 @@
+import { useSearchParams } from 'react-router-dom'
 import { useLanguage } from '../core/LanguageContext'
 import { ExerciseKnowledgeLabels } from '../components/ExerciseKnowledgeLabels'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -25,6 +26,14 @@ function SubjectiveWorkspace({ subject }: { subject: SubjectConfig }) {
   const dirty = useRef(new Set<string>())
   const storageError = subjectiveStorageError(subject.subjectId)
   const [filter, setFilter] = useState('全部题型')
+  const [params] = useSearchParams()
+  const target = params.get('question')
+  useEffect(() => {
+    if (!target) return
+    setFilter('全部题型')
+    const frame = requestAnimationFrame(() => document.getElementById('question-' + target)?.scrollIntoView({ block: 'start' }))
+    return () => cancelAnimationFrame(frame)
+  }, [params, target])
   const visible = useMemo(() => questions.filter((item) => filter === '全部题型' || item.type === filter), [questions, filter])
 
   useEffect(() => {
@@ -74,14 +83,14 @@ function SubjectiveWorkspace({ subject }: { subject: SubjectConfig }) {
   </>
 
   return <>
-    <PageHeading english="SUBJECTIVE QUESTION TRAINING" title={t("主观题训练")} description={t("题目与个人作答分开保存。三个文本区相互独立，输入后自动保存到当前浏览器。")} />
+    <PageHeading english="SUBJECTIVE QUESTION TRAINING" title={t("主观题训练")} />
     {storageError && <p className="annotation-warning" role="alert">{t(storageError)}</p>}
     <section className="subjective-toolbar"><label className="chapter-filter"><span>{t("题目类型")}</span><span className="chapter-select-wrap"><select value={filter} onChange={(event) => setFilter(event.target.value)}><option value="全部题型">{t("全部题型")}</option>{[...new Set(questions.map((item) => item.type))].map((type) => <option key={type} value={type}>{t(type)}</option>)}</select><ChevronDown size={15} /></span></label><span>{visible.length} {t("道题")}</span></section>
     <div className="subjective-question-list">{visible.map((question) => {
       const draft = answers[question.id] ?? { originalAnswer: '', aiSuggestions: '', revisedAnswer: '' }
       const state = saveState[question.id]
-      return <article className="subjective-question-card" key={question.id}>
-        <header className="subjective-question-heading"><div><span className="subjective-question-number">{question.id}</span><span className="subjective-type-tag">{t(question.type)}</span></div><span className={`subjective-save-status${state === 'error' ? ' error' : ''}`} role="status">{state === 'saving' ? t("保存中…") : state === 'error' ? t("保存失败，请检查浏览器存储") : state === 'saved' ? t("已保存") : t("尚未编辑")}</span></header>
+      return <article id={'question-' + question.id} className="subjective-question-card" key={question.id}>
+        <header className="subjective-question-heading"><div><span className="subjective-question-number">{question.originalNumber ?? question.id}</span><span className="subjective-type-tag">{t(question.type)}</span></div><span className={`subjective-save-status${state === 'error' ? ' error' : ''}`} role="status">{state === 'saving' ? t("保存中…") : state === 'error' ? t("保存失败，请检查浏览器存储") : state === 'saved' || answers[question.id] ? t("已保存") : t("尚未编辑")}</span></header>
         <div className="subjective-question-meta"><strong>{question.chapterTitle}</strong><span>{t("知识点：")}<ExerciseKnowledgeLabels ids={question.knowledgePointIds} separator="、" /></span></div>
         <div className="subjective-question-content">
           {question.material && <section className="subjective-material"><h3>{t("材料")}</h3><MarkdownContent content={question.material} /></section>}
@@ -92,6 +101,10 @@ function SubjectiveWorkspace({ subject }: { subject: SubjectConfig }) {
           <AnnotatedAnswerEditor label={t("B. AI 修改建议")} value={draft.aiSuggestions} annotations={draft.annotations?.aiSuggestions} placeholder={t("粘贴其他 AI 工具提供的修改建议…")} onChange={(value, annotations) => updateAnswer(question.id, 'aiSuggestions', value, annotations)} />
           <AnnotatedAnswerEditor label={t("C. 修改后的答案")} value={draft.revisedAnswer} annotations={draft.annotations?.revisedAnswer} placeholder={t("记录根据修改建议完善后的答案…")} onChange={(value, annotations) => updateAnswer(question.id, 'revisedAnswer', value, annotations)} />
         </div>
+        {question.reference && <details className="study-reference">
+          <summary>{t('参考答案')}</summary>
+          <p lang="zh-CN">{question.reference}</p>
+        </details>}
       </article>
     })}</div>
   </>

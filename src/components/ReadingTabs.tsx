@@ -1,3 +1,4 @@
+import { ReadingMenu } from './ReadingMenu'
 import { useLanguage } from '../core/LanguageContext'
 import { useSubject } from '../core/SubjectContext'
 import { useEffect, useReducer, useRef, type CSSProperties, type ReactNode } from 'react'
@@ -78,20 +79,30 @@ export function ReadingTabs({ fallback, label, children }: Props) {
     if (!active) return null
     return <section className="workspace-pane" data-pane={side} data-focused={state.focus === side} aria-label={side === 'left' ? t("主窗格") : t("第二窗格")}
       onFocus={() => dispatch({ type: 'focus', side })} onPointerDown={() => dispatch({ type: 'focus', side })}>
-      <div className="workspace-tab-bar" aria-label={t("阅读标签")}>
-        {tabs.map((tab) => <div className="workspace-tab" data-active={tab.id === active.id} key={tab.id}>
-          <button type="button" aria-pressed={tab.id === active.id} title={label(tab)} onClick={() => {
-            const course = tabCourse(tab)
-            if (subject.subjectId !== course) setSubject(course)
-            dispatch({ type: 'select', tab })
-          }}>{label(tab)}</button>
-          <button type="button" aria-label={t("关闭标签 {0}", label(tab))} disabled={state.tabs.length === 1}
-            onClick={() => { if (confirmDrafts(tab.id,true)) dispatch({ type: 'close', id: tab.id }) }}><X size={14} /></button>
-        </div>)}
-        <button type="button" aria-label={side === 'left' ? t("主窗格新建标签") : t("第二窗格新建标签")} disabled={state.tabs.length >= tabLimit}
-          onClick={() => dispatch({ type: 'open', tab: { id: crypto.randomUUID(), side, lectureId: active.lectureId } })}><Plus size={17} /></button>
-        {separated && tabs.length > 1 && <button type="button" aria-label={t("移到另一窗格")}
-          onClick={() => dispatch({ type: 'move', id: active.id })}><MoveHorizontal size={16} /></button>}
+      <div className="reader-tabs">
+        <div className="workspace-tab-bar" aria-label={t("阅读标签")}>
+          {tabs.map((tab) => <div className="workspace-tab" data-active={tab.id === active.id} key={tab.id}>
+            <button type="button" aria-pressed={tab.id === active.id} title={label(tab)} onClick={() => {
+              const course = tabCourse(tab)
+              if (subject.subjectId !== course) setSubject(course)
+              dispatch({ type: 'select', tab })
+            }}>{label(tab)}</button>
+            <button type="button" aria-label={t("关闭标签 {0}", label(tab))} disabled={state.tabs.length === 1}
+              onClick={() => { if (confirmDrafts(tab.id,true)) dispatch({ type: 'close', id: tab.id }) }}><X size={14} /></button>
+          </div>)}
+          <button type="button" aria-label={side === 'left' ? t("主窗格新建标签") : t("第二窗格新建标签")} disabled={state.tabs.length >= tabLimit}
+            onClick={() => dispatch({ type: 'open', tab: { id: crypto.randomUUID(), side, lectureId: active.lectureId } })}><Plus size={17} /></button>
+          {separated && tabs.length > 1 && <button type="button" aria-label={t("移到另一窗格")}
+            onClick={() => dispatch({ type: 'move', id: active.id })}><MoveHorizontal size={16} /></button>}
+        </div>
+        {side === 'left' && <ReadingMenu className="layout-menu" label={t('窗格布局')}
+          trigger={horizontal ? <Columns2 size={17} /> : separated ? <Rows2 size={17} /> : <Square size={16} />}>
+          <div className="workspace-tools" aria-label={t("窗格布局")}>
+            <button type="button" aria-pressed={!separated} onClick={() => dispatch({ type: 'layout', layout: 'single' })}><Square size={15} />{t("单窗")}</button>
+            <button type="button" aria-pressed={horizontal} onClick={() => dispatch({ type: 'layout', layout: 'horizontal', cloneId: crypto.randomUUID() })}><Columns2 size={16} />{t("左右分屏")}</button>
+            <button type="button" aria-pressed={state.layout === 'vertical'} onClick={() => dispatch({ type: 'layout', layout: 'vertical', cloneId: crypto.randomUUID() })}><Rows2 size={16} />{t("上下分屏")}</button>
+          </div>
+        </ReadingMenu>}
       </div>
       <div onClickCapture={(event) => {
         if (event.button !== 0 || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return
@@ -113,11 +124,6 @@ export function ReadingTabs({ fallback, label, children }: Props) {
   }
 
   return <div className="course-workspace">
-    <div className="workspace-tools" aria-label={t("窗格布局")}>
-      <button type="button" aria-pressed={!separated} onClick={() => dispatch({ type: 'layout', layout: 'single' })}><Square size={15} />{t("单窗")}</button>
-      <button type="button" aria-pressed={horizontal} onClick={() => dispatch({ type: 'layout', layout: 'horizontal', cloneId: crypto.randomUUID() })}><Columns2 size={16} />{t("左右分屏")}</button>
-      <button type="button" aria-pressed={state.layout === 'vertical'} onClick={() => dispatch({ type: 'layout', layout: 'vertical', cloneId: crypto.randomUUID() })}><Rows2 size={16} />{t("上下分屏")}</button>
-    </div>
     <div ref={grid} className="workspace-grid" data-layout={state.layout} style={{ '--split-ratio': `${state.ratio / (100 - state.ratio)}fr` } as CSSProperties}>
       {pane('left')}
       {separated && <div className="workspace-separator" role="separator" aria-label={t("调整分屏比例")} tabIndex={0}

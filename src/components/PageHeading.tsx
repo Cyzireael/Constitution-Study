@@ -3,7 +3,7 @@ import { useLanguage } from '../core/LanguageContext'
 interface PageHeadingProps {
   english: string
   title: string
-  description: string
+  description?: string
 }
 
 export function PageHeading({ english, title, description }: PageHeadingProps) {
@@ -12,7 +12,7 @@ export function PageHeading({ english, title, description }: PageHeadingProps) {
     <div className="page-heading">
       {language === 'en' && english.toLowerCase() !== title.toLowerCase() && <div className="eyebrow">{english}</div>}
       <h1>{title}</h1>
-      <p>{description}</p>
+      {description && <p>{description}</p>}
     </div>
   )
 }

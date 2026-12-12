@@ -114,7 +114,6 @@ export function AnnotatedAnswerEditor({ label, value, annotations, placeholder, 
         if (next) { undo.current.push(data); onChange(value, next); updateHistory((n) => n + 1) }
       }}><Redo2 size={17} aria-hidden="true" /></button>
     </div>
-    <p className="annotation-editor-hint" id={`${id}-hint`}>{t("选中文字后使用工具栏；文字撤销沿用系统操作，清除格式保留批注。")}</p>
     <div className="annotation-text-surface">
       <div ref={mirror} className="annotation-text-mirror" aria-hidden="true">{stops.slice(0, -1).map((start, index) => {
         const end = stops[index + 1]
@@ -123,7 +122,7 @@ export function AnnotatedAnswerEditor({ label, value, annotations, placeholder, 
         const comment = activeComments.some((item) => item.start < end && item.end > start)
         return <span data-start={start} key={start} className={`${highlight ? `annotation-highlight-${highlight}` : ''}${marks.some((item) => item.underline) ? ' annotation-underline' : ''}${comment ? ' annotation-comment-anchor' : ''}`}>{value.slice(start, end)}</span>
       })}{'\n'}</div>
-      <textarea ref={area} id={id} rows={8} value={value} placeholder={placeholder} aria-describedby={`${id}-hint ${id}-message`} spellCheck={false} onSelect={rememberSelection} onBlur={rememberSelection} onScroll={sync} onChange={(e) => {
+      <textarea ref={area} id={id} rows={8} value={value} placeholder={placeholder} aria-describedby={`${id}-message`} spellCheck={false} onSelect={rememberSelection} onBlur={rememberSelection} onScroll={sync} onChange={(e) => {
         undo.current = []; redo.current = []
         onChange(e.target.value, rebaseAnnotations(value, e.target.value, data))
       }} />
