@@ -9,7 +9,7 @@ import { createCourseCatalog } from '../src/content/knowledge/course-catalog.ts'
 import { createReleaseView } from '../src/content/knowledge/release-view.ts'
 import { restoreReleaseBook } from '../src/content/knowledge/release-compat.ts'
 import { commitStructure, parseStructureBook, replayBook, saveBookBody } from '../src/content/knowledge/structure-book.ts'
-import { unitBody } from '../src/content/knowledge/personal-overlay.ts'
+import { canonicalBody, unitBody } from '../src/content/knowledge/personal-overlay.ts'
 
 const sha = async (value: string) => createHash('sha256').update(value).digest('hex')
 const json = async (path:string) => JSON.parse(await readFile(path,'utf8'))
@@ -39,7 +39,7 @@ test('published ethics revision is searchable, retains reading structure and sta
   assert.equal(base.relations.length,0)
   assert.ok(base.nodes.every(node=>node.graphVisible===false && node.subjectId===ethicsReviewLecture.subjectId && node.sources?.length))
   const index = buildSearchIndex(catalog.base)
-  for (const query of ['凯奇莱案','王见刚','现行法条号提示','第41条','已被法院判决有罪','重点第32—40页']) {
+  for (const query of ['凯奇莱案','王见刚','现行法条号提示','第41条','涉嫌犯罪线索已移交公安机关立案侦查','重点第32—40页']) {
     assert.ok(searchKnowledge(index,query).some(hit=>catalog.view.lectureFor(hit.id)?.id===ethicsReviewLecture.id),query)
   }
   const unit = base.nodes.find(node=>node.title==='1. 司法的概念')!
@@ -85,4 +85,33 @@ test('a legacy journal can replay a cleaned source block together with a structu
   const incompatible = {...changed,foundation:'other-foundation'}
   assert.equal(await restoreReleaseBook(catalog.base,incompatible,manifest,sha),incompatible)
   assert.notEqual(replayBook(catalog.base,roots(catalog),incompatible,signature).problem,'')
+})
+
+test('review text keeps lecture distinctions and omits editorial caveats', async () => {
+  const {catalog,manifest} = await verifyPublicKnowledge()
+  const {base} = createReleaseView(catalog.base,catalog.view,new Set(manifest.hidden))
+  const text = JSON.stringify(base.blocks.map(block => block.payload))
+  assert.doesNotMatch(text,/尚无确切结论|不擅自补写|正式引用时应|不能据此推断|课件未给出|已被法院判决有罪/)
+  assert.match(text,/宪法惯例是否属于法律、能否作为合宪性审查依据/)
+  assert.match(text,/不成文宪法并非完全没有成文文件/)
+  assert.match(text,/涉嫌犯罪线索已移交公安机关/)
+})
+
+test('previous public wording can change without replacing personal text or source references', async () => {
+  const {catalog,manifest} = await verifyPublicKnowledge()
+  const base = structuredClone(catalog.base)
+  const block = base.blocks.find(b => b.sources.length && b.payload.kind==='text' && !manifest.hidden.includes(b.id))!
+  const owner = base.nodes.find(n => n.entries.some(entry => entry.id===block.id))!
+  block.payload = {kind:'text',markdown:'旧版正文'}
+  const previous = unitBody(base,owner.id)!
+  const draft = structuredClone(previous)
+  draft.blocks.find(b=>b.id===block.id)!.payload = {kind:'text',markdown:'个人笔记'}
+  const book = saveBookBody(base,roots(catalog),parseStructureBook(null),manifest.foundation,
+    owner.id,previous,draft,'2026-12-13',false)
+  const release = {...manifest,previousPayloads:{[block.id]:await sha(canonicalBody(block.payload))}}
+  const restored = await restoreReleaseBook(catalog.base,book,release,sha)
+  const replay = replayBook(catalog.base,roots(catalog),restored,manifest.foundation)
+  assert.equal(replay.bodyConflicts.size,0)
+  assert.deepEqual(unitBody(replay.data,owner.id),draft)
+  assert.deepEqual(book.initial.units[0].expectedBase,previous)
 })
