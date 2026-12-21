@@ -93,7 +93,9 @@
 [data-theme='cyberpunk'] :is(.reading-pane, .comparison-original, .topic-source-preview) .markdown-content {
   color: var(--text-body);
 }
-[data-theme='cyberpunk'] .reading-block strong,
+[data-theme='cyberpunk'] .reading-block strong:not(:where(h1, h2, h3, h4, h5, h6, .reading-local-heading) strong) {
+  color: var(--cyberpunk-yellow);
+}
 [data-theme='cyberpunk'] .reading-block .markdown-content :is(h1, h2, h3),
 [data-theme='cyberpunk'] .workspace [role='alert'] {
   color: var(--cyberpunk-red);
