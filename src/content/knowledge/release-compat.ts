@@ -2,7 +2,7 @@ import type { ContentBlock, KnowledgeBase } from './model.ts'
 import { canonicalBody, sameBody, type PersonalEdits, type UnitBody } from './personal-overlay.ts'
 import type { StructureBook } from './structure-book.ts'
 
-export type ReleaseCompatibility = { foundation: string; hidden: string[]; legacyPayloads: Record<string,string>; previousPayloads?: Record<string,string> }
+export type ReleaseCompatibility = { foundation: string; hidden: string[]; legacyPayloads: Record<string,string>; previousPayloads?: Record<string,string>; earlierPayloads?: Record<string,string> }
 
 export async function restoreReleaseBook(base: KnowledgeBase, book: StructureBook, release: ReleaseCompatibility, hash: (value: string) => Promise<string>) {
   // Older journals retain the raw baseline. Only known payload hashes authorize substitution.
@@ -16,7 +16,8 @@ export async function restoreReleaseBook(base: KnowledgeBase, book: StructureBoo
         const current = originals.get(block.id)
         // A previous public edition may have source citations. Keep them with the current base.
         const previous = release.previousPayloads?.[block.id]
-        if (current && previous && await hash(canonicalBody(block.payload)) === previous) {
+        const digest = previous && await hash(canonicalBody(block.payload))
+        if (current && digest && (digest === previous || digest === release.earlierPayloads?.[block.id])) {
           return [block.id,current] as const
         }
         if (current?.sources.length) return [block.id,block] as const
