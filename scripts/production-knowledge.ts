@@ -174,7 +174,7 @@ export async function verifyPublicKnowledge() {
   if (catalog.base.relations.some(edge => hidden.has(edge.from) || hidden.has(edge.to))) throw new Error('公开关系指向保留占位。')
   const ids = new Set([...catalog.base.nodes,...catalog.base.blocks].map(item => item.id))
   if (manifest.hidden.some(id => !ids.has(id)) || new Set(manifest.hidden).size !== manifest.hidden.length
-    || [...Object.entries(manifest.legacyPayloads),...Object.entries(manifest.previousPayloads ?? {})].some(([id,digest]) => !ids.has(id) || !/^[a-f0-9]{64}$/.test(digest))) {
+    || [...Object.entries(manifest.legacyPayloads),...Object.entries(manifest.previousPayloads ?? {}),...Object.entries(manifest.earlierPayloads ?? {})].some(([id,digest]) => !ids.has(id) || !/^[a-f0-9]{64}$/.test(digest))) {
     throw new Error('公开兼容索引无效。')
   }
   return {catalog,manifest}

@@ -54,7 +54,7 @@ export function KnowledgeEditor({ draft, chapters, lectures, error, saving, onCh
   }
   const changeMode = (contentMode: KnowledgeEditorDraft['contentMode']) => {
     if (contentMode === 'structured' && draft.blocks.length === 0) {
-      update({ contentMode, blocks: [{ heading: '课件主要内容', body: draft.explanation, contentType: 'text' }] })
+      update({ contentMode, blocks: [{ heading: '主要内容', body: draft.explanation, contentType: 'text' }] })
     } else if (contentMode === 'simple' && draft.blocks.length) {
       update({ contentMode, explanation: draft.blocks.map((block) => `## ${block.heading}\n\n${block.body}`).join('\n\n') })
     } else {

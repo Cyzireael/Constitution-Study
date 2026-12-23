@@ -91,6 +91,7 @@ test('review text keeps lecture distinctions and omits editorial caveats', async
   const {catalog,manifest} = await verifyPublicKnowledge()
   const {base} = createReleaseView(catalog.base,catalog.view,new Set(manifest.hidden))
   const text = JSON.stringify(base.blocks.map(block => block.payload))
+  assert.doesNotMatch(JSON.stringify([base.nodes,base.blocks]),/课件/)
   assert.doesNotMatch(text,/尚无确切结论|不擅自补写|正式引用时应|不能据此推断|课件未给出|已被法院判决有罪/)
   assert.match(text,/宪法惯例是否属于法律、能否作为合宪性审查依据/)
   assert.match(text,/不成文宪法并非完全没有成文文件/)
