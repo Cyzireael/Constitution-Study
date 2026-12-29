@@ -1,0 +1,137 @@
+@media (prefers-reduced-motion: no-preference) {
+  /* Open the whole cover, including its offset shadow, from a single slit. */
+  [data-theme='cyberpunk'] .subject-hero {
+    animation: projection-open 420ms cubic-bezier(.3,.74,.24,1);
+  }
+  [data-theme='cyberpunk'] .subject-hero:focus-within { clip-path: none !important; }
+  /* The diagonal sweep extends beyond the cut corner. Keep it out of scroll bounds. */
+  [data-theme='cyberpunk'] .subject-hero-panel { overflow: clip; }
+  [data-theme='cyberpunk'] .subject-hero::after {
+    content: '';
+    position: absolute;
+    inset: calc(50% - 1px) 0 auto;
+    height: 2px;
+    pointer-events: none;
+    background: linear-gradient(90deg, var(--cyberpunk-blue), white 48% 52%, var(--cyberpunk-blue));
+    box-shadow: 0 0 8px 3px var(--cyberpunk-blue), 0 0 32px 6px #00ccff80;
+    opacity: 0;
+    animation: projection-beam 330ms ease-out;
+  }
+  [data-theme='cyberpunk'] .subject-hero-panel::before {
+    content: '';
+    position: absolute;
+    inset: 0 -10% 0 -10%;
+    z-index: -2;
+    pointer-events: none;
+    background:
+      linear-gradient(90deg, white 2px, #53d8fb99 4px, #53d8fb18 4%, transparent 12%),
+      linear-gradient(90deg, #53d8fb30 1px, transparent 1px) 50% 50% / 32px 32px,
+      linear-gradient(#53d8fb30 1px, transparent 1px) 50% 50% / 32px 32px,
+      repeating-linear-gradient(#53d8fb0d 0 1px, transparent 1px 4px), #071b20;
+    box-shadow: -5px 0 12px #53d8fb, -2px 0 2px white;
+    transform: translateX(100%);
+    animation: projection-scan 470ms 185ms cubic-bezier(.38,.04,.39,1) backwards;
+  }
+  [data-theme='cyberpunk'] .subject-hero-meta,
+  [data-theme='cyberpunk'] .subject-hero-footer,
+  [data-theme='cyberpunk'] .editorial-index {
+    animation: projection-fade 200ms 280ms ease-out backwards;
+  }
+  [data-theme='cyberpunk'] .subject-hero-footer:focus-within { opacity: 1 !important; }
+  [data-theme='cyberpunk'] .editorial-index { animation-delay: 135ms; }
+  [data-theme='cyberpunk'] .subject-hero::before {
+    animation: projection-fade 240ms 390ms ease-out backwards;
+  }
+  [data-theme='cyberpunk'] .subject-hero-trace {
+    animation: projection-voltage 430ms 215ms ease-out backwards;
+  }
+  [data-theme='cyberpunk'] .subject-hero-trace.trace-top-right,
+  [data-theme='cyberpunk'] .subject-hero-trace.trace-bottom { animation-delay: 335ms; }
+  .projection-glyph {
+    position: relative;
+    animation: projection-lock 110ms var(--lock) ease-out backwards;
+  }
+  .projection-glyph::before {
+    content: attr(data-code);
+    position: absolute;
+    inset: 0;
+    text-align: center;
+    color: var(--cyberpunk-teal);
+    font-size: .78em;
+    line-height: 1.2;
+    top: .18em;
+    opacity: 0;
+    animation: projection-code var(--lock) steps(1);
+  }
+  .projection-glyph:nth-child(3n) { --symbol: '3'; }
+  .projection-glyph:nth-child(4n) { --symbol: 'A'; }
+  .projection-count {
+    overflow: clip;
+  }
+  .projection-count > span {
+    display: inline-block;
+    position: relative;
+    animation: projection-roll 400ms cubic-bezier(.16,.68,.26,1) backwards;
+  }
+  .projection-count [data-reel]::before {
+    content: attr(data-reel);
+    white-space: pre;
+    position: absolute;
+    bottom: 100%;
+    left: 0;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  [data-theme='cyberpunk'] .subject-hero {
+    transform: perspective(1400px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+    transition: transform 200ms ease-out;
+  }
+  [data-theme='cyberpunk'] .subject-hero-panel::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(ellipse 35% 80% at var(--shine, 50% 50%), #ffffff52, transparent);
+    opacity: 0;
+    transition: opacity 220ms;
+  }
+  [data-theme='cyberpunk'] .subject-hero:hover .subject-hero-panel::after { opacity: 1; }
+}
+
+@keyframes projection-open {
+  0%, 25% { clip-path: inset(calc(50% - 1px) 0); }
+  100% { clip-path: inset(0); }
+}
+@keyframes projection-beam {
+  0% { transform: scaleX(0); opacity: 1; }
+  38% { transform: scaleX(1); opacity: 1; }
+  100% { transform: scaleX(1); opacity: 0; }
+}
+@keyframes projection-scan {
+  from { transform: translateX(0) skewX(-6deg); }
+  to { transform: translateX(100%) skewX(-6deg); }
+}
+@keyframes projection-fade {
+  from { opacity: 0; }
+}
+@keyframes projection-voltage {
+  0% { opacity: 0; stroke-dasharray: 460; stroke-dashoffset: 460; }
+  55% { opacity: 1; stroke: var(--cyberpunk-red); stroke-width: 2; }
+  100% { stroke-dasharray: 460; stroke-dashoffset: 0; }
+}
+@keyframes projection-code {
+  0% { opacity: 0; }
+  32% { opacity: .8; color: var(--cyberpunk-blue); }
+  50% { content: var(--symbol, '/'); opacity: .65; }
+  68% { content: attr(data-code); opacity: .8; }
+  84% { content: '_'; opacity: 1; color: var(--cyberpunk-red); }
+}
+@keyframes projection-lock {
+  0% { color: transparent; }
+  25% { color: var(--subject-ink); text-shadow: 2px 0 var(--cyberpunk-red), -2px 0 var(--cyberpunk-blue); }
+}
+@keyframes projection-roll {
+  from { transform: translateY(400%); }
+  to { transform: translateY(0); }
+}

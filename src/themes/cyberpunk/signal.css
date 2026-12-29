@@ -1,0 +1,148 @@
+.signal-pulse { visibility: hidden; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .signal-screen {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 1;
+    background: repeating-linear-gradient(transparent 0 3px, #071b2009 3px 4px);
+  }
+  .signal-screen::before, .signal-screen::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+  }
+  .signal-screen::before {
+    background:
+      linear-gradient(90deg, #071b20 0 24%, transparent 24% 32%, var(--cyberpunk-red) 32% 53%, transparent 53%) 0 31% / 100% 3px,
+      linear-gradient(90deg, transparent 12%, var(--cyberpunk-blue) 12% 66%, white 66% 70%, transparent 70%) 0 32% / 100% 2px,
+      repeating-linear-gradient(90deg, #071b20 0 2px, transparent 2px 6px) 80% 63% / 23% 8px,
+      linear-gradient(90deg, transparent 54%, #071b20 54% 90%, var(--cyberpunk-blue) 90%) 0 66% / 100% 2px;
+    background-repeat: no-repeat;
+    animation: signal-static 240ms 260ms steps(1);
+  }
+  .signal-screen::after {
+    background: linear-gradient(transparent 43%, #53d8fb30 49%, #fff9 50%, transparent 50.5%);
+    animation: signal-scan 580ms 210ms linear;
+  }
+  .subject-hero-panel:has(.signal-screen) {
+    animation: signal-tear 230ms 270ms steps(1);
+  }
+
+  /* Keep the real title in place beneath two displaced, clipped color channels. */
+  [data-theme='cyberpunk'] .subject-hero-title h1 { position: relative; }
+  .signal-text {
+    display: block;
+    width: fit-content;
+  }
+  .subject-hero-title h1:has([data-scrambling])::before,
+  .subject-hero-title h1:has([data-scrambling])::after {
+    content: attr(aria-label);
+    pointer-events: none;
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    color: var(--cyberpunk-red);
+    --shift: .21em;
+    animation: signal-slice 350ms steps(1) both;
+  }
+  .subject-hero-title h1:has([data-scrambling])::after {
+    --shift: -.17em;
+    color: #008ebf;
+    animation-delay: 55ms;
+  }
+  .signal-text[data-scrambling] { animation: signal-fringe 540ms steps(1); }
+  .signal-text[data-scrambling] .projection-glyph {
+    animation: projection-lock 110ms var(--lock) ease-out backwards, signal-blank 175ms var(--decode) steps(1);
+  }
+  .signal-text[data-scrambling] .projection-glyph::after {
+    content: attr(data-code);
+    position: absolute;
+    inset: 0;
+    color: var(--subject-ink);
+    text-align: center;
+    opacity: 0;
+    animation: signal-decode 175ms var(--decode) steps(1);
+  }
+
+  /* The pulse follows the exact trace regardless of its length. */
+  .subject-hero-panel:has([data-scrambling], .subject-hero-access:is(:hover, :focus-visible)) .subject-hero-trace {
+    opacity: 1;
+  }
+  .subject-hero-panel:has([data-scrambling], .subject-hero-access:is(:hover, :focus-visible)) .signal-pulse {
+    visibility: visible;
+    stroke: var(--cyberpunk-red);
+    stroke-width: 2.5;
+    stroke-linecap: round;
+    stroke-dasharray: .18 1;
+    filter: drop-shadow(0 0 2px white);
+    animation: signal-charge 430ms var(--pulse-delay, 0ms) ease-in-out both;
+  }
+  .trace-right, .trace-top-right { --pulse-delay: 70ms; }
+  .trace-bottom { --pulse-delay: 105ms; }
+  .subject-hero-panel:has([data-scrambling]) .signal-screen::before {
+    animation: signal-static 280ms steps(1), signal-static 240ms 260ms steps(1);
+  }
+  [data-theme='cyberpunk'] .nav-link.active::after {
+    content: '';
+    position: absolute;
+    inset: 1px;
+    pointer-events: none;
+    border: 1px solid var(--cyberpunk-blue);
+    box-shadow: -3px 0 var(--cyberpunk-red);
+    opacity: 0;
+    animation: signal-echo 320ms ease-out;
+  }
+  [data-theme='cyberpunk'] .nav-link.active span,
+  [data-theme='cyberpunk'] .subject-hero-access:is(:hover, :focus-visible) {
+    animation: signal-fringe 300ms steps(1);
+  }
+}
+
+@keyframes signal-tear {
+  0% { transform: translateX(5px); }
+  18% { transform: translateX(-3px); }
+  38% { transform: none; }
+  68% { transform: translateX(2px); }
+}
+@keyframes signal-static {
+  0% { opacity: .8; transform: translate(3%, -7%); }
+  27% { opacity: .55; transform: translate(-7%, 3%); }
+  45% { opacity: 0; }
+  72% { opacity: .65; transform: translate(12%, -2%); }
+}
+@keyframes signal-scan {
+  from { opacity: .9; transform: translateY(-60%); }
+  to { opacity: 0; transform: translateY(60%); }
+}
+@keyframes signal-slice {
+  0% { clip-path: inset(26% 0 56%); transform: translateX(var(--shift)); }
+  22% { clip-path: inset(62% 0 26%); transform: translateX(calc(var(--shift) * -1.4)); }
+  48% { clip-path: inset(40% 0 37%); transform: translateX(var(--shift)); }
+  70% { clip-path: inset(72% 0 22%); transform: translateX(calc(var(--shift) * -.5)); }
+  100% { clip-path: inset(50% 0); }
+}
+@keyframes signal-fringe {
+  0% { text-shadow: .09em 0 var(--cyberpunk-red), -.09em 0 var(--cyberpunk-blue); }
+  22% { text-shadow: -.045em 0 var(--cyberpunk-red), .055em 0 #008ebf; }
+  48% { text-shadow: .03em 0 var(--cyberpunk-red), -.03em 0 var(--cyberpunk-blue); }
+  72% { text-shadow: none; }
+}
+@keyframes signal-blank {
+  0% { color: transparent; text-shadow: none; }
+}
+@keyframes signal-decode {
+  0% { opacity: 1; content: attr(data-code); }
+  33% { opacity: 1; content: var(--symbol, '#'); color: var(--cyberpunk-red); }
+  67% { opacity: 1; content: '_'; }
+}
+@keyframes signal-charge {
+  from { stroke-dashoffset: .19; }
+  to { stroke-dashoffset: -1; }
+}
+@keyframes signal-echo {
+  from { opacity: .85; transform: translateX(-10px); }
+  to { opacity: 0; transform: translateX(6px); }
+}
