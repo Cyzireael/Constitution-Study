@@ -10,6 +10,7 @@ import { useSubject } from '../core/SubjectContext'
 import { useTheme } from '../core/ThemeContext'
 import type { SubjectConfig } from '../core/subjects'
 import { loadKnowledgeAdditions } from '../lib/knowledgeAdditions'
+import { CircuitPath, CyberCount, CyberTitle, usePanelTilt } from '../themes/cyberpunk/HomeProjection'
 import '../styles/editorial-home.css'
 
 export function DashboardPage() {
@@ -20,6 +21,8 @@ export function DashboardPage() {
 function SubjectHome({ subject }: { subject: SubjectConfig }) {
   const { language, t } = useLanguage()
   const { theme } = useTheme()
+  const cyber = theme.id === 'cyberpunk'
+  const heroRef = usePanelTilt(cyber)
   const heroTitle = subject.homepage.englishName.toUpperCase()
   const course = subject.enabled ? subject.courseData : null
   const lecture = subject.enabled ? registeredLectures.find(({ courseId }) => courseId === subject.subjectId) : undefined
@@ -66,12 +69,13 @@ function SubjectHome({ subject }: { subject: SubjectConfig }) {
   ]
 
   return <div className="editorial-home">
-    <section className="subject-hero" aria-labelledby="editorial-title">
+    <section ref={heroRef} className="subject-hero" aria-labelledby="editorial-title">
       <div className="subject-hero-panel">
-        {theme.id === 'cyberpunk' && <>
+        {cyber && <>
+          <span aria-hidden="true" className="signal-screen" />
           <svg className="subject-hero-trace trace-top-right" viewBox="0 0 360 148" aria-hidden="true">
             <path d="M0 0l18 18h142l16 16h110l46 46v42l28 28" opacity=".46" />
-            <path d="M52 26h104l16 16h110l42 42v32" />
+            <CircuitPath d="M52 26h104l16 16h110l42 42v32" />
             <path d="M126 34h26l16 16h110l38 38v12" opacity=".65" />
             <path d="M200 0l18 18h76l54 54h12M234 0l10 10h54l46 46h16" opacity=".55" />
             <path d="M190 26h100l50 50v22l20 20" strokeWidth="2" />
@@ -81,7 +85,7 @@ function SubjectHome({ subject }: { subject: SubjectConfig }) {
             <circle cx="324" cy="116" r="3" /><circle cx="316" cy="100" r="2" />
           </svg>
           <svg className="subject-hero-trace trace-bottom" viewBox="0 0 300 82" aria-hidden="true">
-            <path d="M0 0l34 34v12l16 16h116l12-12h62" />
+            <CircuitPath d="M0 0l34 34v12l16 16h116l12-12h62" />
             <path d="M0 12l26 26v12l20 20h124l12-12h34" opacity=".55" />
             <path d="M0 30l40 40v12M98 82l6-6h72l10-10h84l16 16" opacity=".65" />
             <path d="M0 48l34 34H0Z" fill="currentColor" stroke="none" opacity=".4" />
@@ -93,8 +97,9 @@ function SubjectHome({ subject }: { subject: SubjectConfig }) {
           <span>SUBJECT / <span className="subject-hero-number">{subject.homepage.number}</span></span>
         </div>
         <div className="subject-hero-title">
-          <h1 id="editorial-title" lang="en" style={{ '--subject-title-extra': Math.max(0, heroTitle.length - 12) } as CSSProperties}>
-            {heroTitle}
+          <h1 id="editorial-title" lang="en" aria-label={cyber ? heroTitle : undefined}
+            style={{ '--subject-title-extra': Math.max(0, heroTitle.length - 12) } as CSSProperties}>
+            {cyber ? <CyberTitle title={heroTitle} /> : heroTitle}
           </h1>
         </div>
         <div className="subject-hero-footer" lang="en">
@@ -108,7 +113,11 @@ function SubjectHome({ subject }: { subject: SubjectConfig }) {
     </section>
     <dl className="editorial-index" aria-label={t('课程内容概览')}>
       {statistics.map(({label,value,unit}) => <div key={label}>
-        <dt>{t(label).toUpperCase()}</dt><dd>{value}{language === 'zh-CN' && <small>{unit}</small>}</dd>
+        <dt>{t(label).toUpperCase()}</dt>
+        <dd>
+          {cyber && typeof value === 'number' ? <CyberCount value={value} /> : value}
+          {language === 'zh-CN' && <small>{unit}</small>}
+        </dd>
       </div>)}
     </dl>
     <section className="editorial-paths" aria-labelledby="editorial-paths-title">
