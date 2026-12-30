@@ -12,8 +12,8 @@
     inset: calc(50% - 1px) 0 auto;
     height: 2px;
     pointer-events: none;
-    background: linear-gradient(90deg, var(--cyberpunk-blue), white 48% 52%, var(--cyberpunk-blue));
-    box-shadow: 0 0 8px 3px var(--cyberpunk-blue), 0 0 32px 6px #00ccff80;
+    background: linear-gradient(90deg, var(--cyberpunk-red), #fff1e9 48% 52%, var(--cyberpunk-red));
+    box-shadow: 0 0 8px 3px var(--cyberpunk-red), 0 0 32px 6px #ff153d99;
     opacity: 0;
     animation: projection-beam 330ms ease-out;
   }
@@ -24,11 +24,11 @@
     z-index: -2;
     pointer-events: none;
     background:
-      linear-gradient(90deg, white 2px, #53d8fb99 4px, #53d8fb18 4%, transparent 12%),
-      linear-gradient(90deg, #53d8fb30 1px, transparent 1px) 50% 50% / 32px 32px,
-      linear-gradient(#53d8fb30 1px, transparent 1px) 50% 50% / 32px 32px,
-      repeating-linear-gradient(#53d8fb0d 0 1px, transparent 1px 4px), #071b20;
-    box-shadow: -5px 0 12px #53d8fb, -2px 0 2px white;
+      linear-gradient(90deg, #fff1e9 2px, #ff4655e6 4px, #ff153d38 4%, transparent 12%),
+      linear-gradient(90deg, #ff465546 1px, transparent 1px) 50% 50% / 32px 32px,
+      linear-gradient(#ff465546 1px, transparent 1px) 50% 50% / 32px 32px,
+      repeating-linear-gradient(#ff465513 0 1px, transparent 1px 4px), #20060c;
+    box-shadow: -6px 0 14px #ff153d, -3px 0 4px var(--cyberpunk-red);
     transform: translateX(100%);
     animation: projection-scan 470ms 185ms cubic-bezier(.38,.04,.39,1) backwards;
   }
@@ -122,14 +122,14 @@
 }
 @keyframes projection-code {
   0% { opacity: 0; }
-  32% { opacity: .8; color: var(--cyberpunk-blue); }
+  32% { opacity: .95; color: var(--cyberpunk-red); }
   50% { content: var(--symbol, '/'); opacity: .65; }
   68% { content: attr(data-code); opacity: .8; }
   84% { content: '_'; opacity: 1; color: var(--cyberpunk-red); }
 }
 @keyframes projection-lock {
   0% { color: transparent; }
-  25% { color: var(--subject-ink); text-shadow: 2px 0 var(--cyberpunk-red), -2px 0 var(--cyberpunk-blue); }
+  25% { color: var(--subject-ink); text-shadow: 2px 0 var(--cyberpunk-red), -2px 0 #ffaf9f; }
 }
 @keyframes projection-roll {
   from { transform: translateY(400%); }

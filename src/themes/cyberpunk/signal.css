@@ -16,15 +16,15 @@
   }
   .signal-screen::before {
     background:
-      linear-gradient(90deg, #071b20 0 24%, transparent 24% 32%, var(--cyberpunk-red) 32% 53%, transparent 53%) 0 31% / 100% 3px,
-      linear-gradient(90deg, transparent 12%, var(--cyberpunk-blue) 12% 66%, white 66% 70%, transparent 70%) 0 32% / 100% 2px,
-      repeating-linear-gradient(90deg, #071b20 0 2px, transparent 2px 6px) 80% 63% / 23% 8px,
-      linear-gradient(90deg, transparent 54%, #071b20 54% 90%, var(--cyberpunk-blue) 90%) 0 66% / 100% 2px;
+      linear-gradient(90deg, #20060c 0 24%, transparent 24% 32%, var(--cyberpunk-red) 32% 53%, transparent 53%) 0 31% / 100% 3px,
+      linear-gradient(90deg, transparent 12%, #ff7980 12% 66%, white 66% 70%, transparent 70%) 0 32% / 100% 2px,
+      repeating-linear-gradient(90deg, #20060c 0 2px, transparent 2px 6px) 80% 63% / 23% 8px,
+      linear-gradient(90deg, transparent 54%, #20060c 54% 90%, var(--cyberpunk-red) 90%) 0 66% / 100% 2px;
     background-repeat: no-repeat;
     animation: signal-static 240ms 260ms steps(1);
   }
   .signal-screen::after {
-    background: linear-gradient(transparent 43%, #53d8fb30 49%, #fff9 50%, transparent 50.5%);
+    background: linear-gradient(transparent 43%, #ff465558 49%, #ffd5ca 50%, transparent 50.5%);
     animation: signal-scan 580ms 210ms linear;
   }
   .subject-hero-panel:has(.signal-screen) {
