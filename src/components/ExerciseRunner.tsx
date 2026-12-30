@@ -1,3 +1,4 @@
+import { AnswerMark, AnswerMeter, useAnswerImpact } from './AnswerImpact'
 import { useLanguage } from '../core/LanguageContext'
 import { ExerciseKnowledgeLabels } from './ExerciseKnowledgeLabels'
 import { useEffect, useRef, useState } from 'react'
@@ -39,6 +40,7 @@ export function ExerciseRunner({ subjectId, questions, wrongBookMode = false, on
   }, [key, round])
 
   useEffect(() => { onSize?.(round.order.length) }, [onSize, round.order.length])
+  const impact = useAnswerImpact(round.current)
   const question = questions.find(q => q.id === round.current)
   if (!question) return <div className="knowledge-empty"><p>{t('当前筛选下没有题目，试试其他章节或模式。')}</p></div>
   const { current, order, responses } = round
@@ -88,7 +90,9 @@ export function ExerciseRunner({ subjectId, questions, wrongBookMode = false, on
     return true
   }
   function saveResult(correct: boolean) {
-    if (save([{ questionId: current, correct, selected }])) update({ submitted: true, correct })
+    if (!save([{ questionId: current, correct, selected }])) return
+    update({ submitted: true, correct })
+    impact.grade(current, correct)
   }
   const submit = () => {
     if (didSubmit || !canSubmit) return
@@ -111,6 +115,8 @@ export function ExerciseRunner({ subjectId, questions, wrongBookMode = false, on
     const next = { ...responses }
     for (const id of order) next[id] = { ...next[id], submitted: true }
     for (const result of graded) next[result.questionId].correct = result.correct
+    const first = next[order[0]].correct
+    if (first !== undefined) impact.reveal({ id: order[0], correct: first })
     setRound({ ...round, responses: next, handedIn: true, current: order[0] })
     workspace.current?.scrollIntoView()
   }
@@ -124,6 +130,7 @@ export function ExerciseRunner({ subjectId, questions, wrongBookMode = false, on
     if (wrongBookMode && !included) onWrongBookChange?.()
   }
   function redo() {
+    impact.cancel()
     update({ submitted: false, selected: [], draft: '', correct: undefined })
   }
 
@@ -144,6 +151,7 @@ export function ExerciseRunner({ subjectId, questions, wrongBookMode = false, on
         <button className="button button-secondary" onClick={() => {
           if (!window.confirm(t('重新开始本轮？本轮草稿将清空，历史记录保留。'))) return
           const next = startRound(questions, subjectId, mode)
+          impact.reset()
           setRound(next)
           if (!next.current) savePreference(key, null)
           setStorageError('')
@@ -159,7 +167,8 @@ export function ExerciseRunner({ subjectId, questions, wrongBookMode = false, on
       })}</div>
     </details>
     {roundError && <p role="alert">{t('本轮进度未能保存。')}</p>}
-    <article className="exercise-question-card">
+    <article className="exercise-question-card" data-impact={impact.hit ? impact.hit.correct ? 'right' : 'wrong' : undefined}>
+      {!exam && <AnswerMeter {...impact} score={order.filter(id => responses[id]?.correct).length} total={order.length} />}
       <div className="exercise-question-tags">
         {wrongBookMode && <button className="study-remove" onClick={() => toggleWrong(false)}>{t('移出错题本')}</button>}
         {question.originalNumber && <span>{t('原题号 {0}', question.originalNumber)}</span>}
@@ -182,6 +191,7 @@ export function ExerciseRunner({ subjectId, questions, wrongBookMode = false, on
           return <label className={`exercise-option${chosen ? ' is-selected' : ''}${stateClass}`} key={optionId} htmlFor={optionId}>
             <input id={optionId} type={question.type === 'single' ? 'radio' : 'checkbox'} name={`answer-${question.id}`} checked={chosen} onChange={() => toggleOption(key)} />
             <span lang="zh-CN">{option}</span>
+            {impact.hit && (chosen !== answer || (chosen && impact.hit.correct)) && <AnswerMark correct={answer} />}
           </label>
         })}
       </fieldset>}
