@@ -2,9 +2,9 @@ import { useEffect, useRef } from 'react'
 import fragment from './field.frag?raw'
 import './pointer-field.css'
 
-const surfaces = '.editorial-index > div, .editorial-paths a, .nav-link, .exercise-question-card, .exercise-option, .study-sheet, .subjective-question-card, .comparison-card, .topic-card, .button'
+const surfaces = '.editorial-index > div, .editorial-paths a, .exercise-question-card, .exercise-option, .study-sheet, .subjective-question-card, .comparison-card, .topic-card, .button'
 const radius = 80
-const quiet = '.subject-hero, textarea, input, select, [contenteditable], .reading-pane, .markdown-content, .exercise-feedback, .exercise-question-card h2, .exercise-option span, .subjective-question-card p, dialog'
+const quiet = '.sidebar, .subject-hero, textarea, input, select, [contenteditable], .reading-pane, .markdown-content, .exercise-feedback, .exercise-question-card h2, .exercise-option span, .subjective-question-card p, dialog'
 
 function createField(canvas: HTMLCanvasElement) {
   const context = canvas.getContext('webgl2', { antialias: false, premultipliedAlpha: true, depth: false })
@@ -41,7 +41,7 @@ function createField(canvas: HTMLCanvasElement) {
     update(element: Element) {
       boxes.fill(-10000)
       const near = element.closest(surfaces)
-      const group = near?.closest('.editorial-index, .editorial-paths, .primary-nav, .exercise-options')
+      const group = near?.closest('.editorial-index, .editorial-paths, .exercise-options')
       const items = group ? Array.from(group.querySelectorAll(surfaces)) : near ? [near] : []
       // Center the six shader slots on the hovered item even in long menus.
       const start = near ? Math.max(0, Math.min(items.length - 6, items.indexOf(near) - 2)) : 0
