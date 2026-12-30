@@ -8,24 +8,16 @@
     z-index: 1;
     background: repeating-linear-gradient(transparent 0 3px, #071b2009 3px 4px);
   }
-  .signal-screen::before, .signal-screen::after {
+  .subject-hero-panel:has([data-scrambling]) .signal-screen::before {
     content: '';
     position: absolute;
     inset: 0;
     opacity: 0;
-  }
-  .signal-screen::before {
     background:
-      linear-gradient(90deg, #20060c 0 24%, transparent 24% 32%, var(--cyberpunk-red) 32% 53%, transparent 53%) 0 31% / 100% 3px,
-      linear-gradient(90deg, transparent 12%, #ff7980 12% 66%, white 66% 70%, transparent 70%) 0 32% / 100% 2px,
-      repeating-linear-gradient(90deg, #20060c 0 2px, transparent 2px 6px) 80% 63% / 23% 8px,
-      linear-gradient(90deg, transparent 54%, #20060c 54% 90%, var(--cyberpunk-red) 90%) 0 66% / 100% 2px;
+      repeating-linear-gradient(90deg, var(--cyberpunk-red) 0 5px, transparent 5px 8px) 18% 31% / 12% 5px,
+      repeating-linear-gradient(90deg, #20060c 0 2px, transparent 2px 6px) 80% 63% / 15% 8px;
     background-repeat: no-repeat;
-    animation: signal-static 240ms 260ms steps(1);
-  }
-  .signal-screen::after {
-    background: linear-gradient(transparent 43%, #ff465558 49%, #ffd5ca 50%, transparent 50.5%);
-    animation: signal-scan 580ms 210ms linear;
+    animation: signal-static 280ms steps(1);
   }
   .subject-hero-panel:has(.signal-screen) {
     animation: signal-tear 230ms 270ms steps(1);
@@ -82,9 +74,6 @@
   }
   .trace-right, .trace-top-right { --pulse-delay: 70ms; }
   .trace-bottom { --pulse-delay: 105ms; }
-  .subject-hero-panel:has([data-scrambling]) .signal-screen::before {
-    animation: signal-static 280ms steps(1), signal-static 240ms 260ms steps(1);
-  }
   [data-theme='cyberpunk'] .nav-link.active::after {
     content: '';
     position: absolute;
@@ -112,10 +101,6 @@
   27% { opacity: .55; transform: translate(-7%, 3%); }
   45% { opacity: 0; }
   72% { opacity: .65; transform: translate(12%, -2%); }
-}
-@keyframes signal-scan {
-  from { opacity: .9; transform: translateY(-60%); }
-  to { opacity: 0; transform: translateY(60%); }
 }
 @keyframes signal-slice {
   0% { clip-path: inset(26% 0 56%); transform: translateX(var(--shift)); }
