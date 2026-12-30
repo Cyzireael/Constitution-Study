@@ -1,3 +1,4 @@
+import { PointerField } from '../themes/cyberpunk/PointerField'
 import { useEffect, useRef, useState } from 'react'
 import { BookMarked, ChevronDown, ChevronRight, Menu, X } from 'lucide-react'
 import { Link, Outlet, useLocation } from 'react-router-dom'
@@ -68,6 +69,7 @@ export function AppLayout() {
 
   return (
     <div className={isCyberpunkHome ? 'app-shell cyberpunk-study-home' : 'app-shell'}>
+      {theme.id === 'cyberpunk' && <PointerField />}
       <a className="skip-link" href="#main-content">{t('跳转到主要内容')}</a>
       {compact ? <dialog className="nav-drawer" ref={drawer} aria-label={t('主导航')} onClick={event => {
         if (event.target === event.currentTarget) drawer.current?.close()
