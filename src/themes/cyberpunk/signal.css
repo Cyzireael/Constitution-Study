@@ -74,17 +74,6 @@
   }
   .trace-right, .trace-top-right { --pulse-delay: 70ms; }
   .trace-bottom { --pulse-delay: 105ms; }
-  [data-theme='cyberpunk'] .nav-link.active::after {
-    content: '';
-    position: absolute;
-    inset: 1px;
-    pointer-events: none;
-    border: 1px solid var(--cyberpunk-blue);
-    box-shadow: -3px 0 var(--cyberpunk-red);
-    opacity: 0;
-    animation: signal-echo 320ms ease-out;
-  }
-  [data-theme='cyberpunk'] .nav-link.active span,
   [data-theme='cyberpunk'] .subject-hero-access:is(:hover, :focus-visible) {
     animation: signal-fringe 300ms steps(1);
   }
@@ -126,8 +115,4 @@
 @keyframes signal-charge {
   from { stroke-dashoffset: .19; }
   to { stroke-dashoffset: -1; }
-}
-@keyframes signal-echo {
-  from { opacity: .85; transform: translateX(-10px); }
-  to { opacity: 0; transform: translateX(6px); }
 }

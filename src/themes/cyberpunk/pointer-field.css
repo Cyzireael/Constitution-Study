@@ -1,3 +1,4 @@
+.pointer-field ~ .sidebar { z-index: 13; }
 .pointer-field {
   position: fixed;
   inset: 0 auto auto 0;
