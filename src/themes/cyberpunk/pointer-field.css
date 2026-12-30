@@ -1,15 +1,14 @@
 .pointer-field {
   position: fixed;
   inset: 0 auto auto 0;
-  width: 448px;
-  height: 448px;
+  mask-image: radial-gradient(closest-side, black 60%, transparent);
   z-index: 12;
   opacity: 0;
   pointer-events: none;
   transition: opacity 180ms ease-out;
 }
 .pointer-field[data-renderer="css"] {
-  background: radial-gradient(circle, #53d8fb24, transparent 63%);
+  background: radial-gradient(circle, #53d8fb0b, transparent 70%);
 }
 @media (prefers-reduced-motion: reduce), (hover: none), (pointer: coarse), print {
   .pointer-field { display: none; }

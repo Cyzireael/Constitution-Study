@@ -86,7 +86,7 @@
     position: absolute;
     inset: 0;
     pointer-events: none;
-    background: radial-gradient(ellipse 35% 80% at var(--shine, 50% 50%), #ffffff52, transparent);
+    background: radial-gradient(ellipse 35% 80% at var(--shine, 50% 50%), #ffffff1c, transparent);
     opacity: 0;
     transition: opacity 220ms;
   }

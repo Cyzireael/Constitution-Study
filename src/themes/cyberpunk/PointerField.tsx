@@ -3,10 +3,11 @@ import fragment from './field.frag?raw'
 import './pointer-field.css'
 
 const surfaces = '.editorial-index > div, .editorial-paths a, .nav-link, .exercise-question-card, .exercise-option, .study-sheet, .subjective-question-card, .comparison-card, .topic-card, .button'
-const quiet = 'textarea, input, select, [contenteditable], .reading-pane, .markdown-content, .exercise-feedback, .exercise-question-card h2, .exercise-option span, .subjective-question-card p, dialog'
+const radius = 80
+const quiet = '.subject-hero, textarea, input, select, [contenteditable], .reading-pane, .markdown-content, .exercise-feedback, .exercise-question-card h2, .exercise-option span, .subjective-question-card p, dialog'
 
 function createField(canvas: HTMLCanvasElement) {
-  const context = canvas.getContext('webgl2', { antialias: false, premultipliedAlpha: false, depth: false })
+  const context = canvas.getContext('webgl2', { antialias: false, premultipliedAlpha: true, depth: false })
   if (!context) return
   const gl = context
   const program = gl.createProgram()
@@ -33,7 +34,8 @@ function createField(canvas: HTMLCanvasElement) {
   gl.useProgram(program)
   const uniform = (name: string) => gl.getUniformLocation(program, name)
   const center = uniform('center'), drift = uniform('drift'), click = uniform('click')
-  const panels = uniform('panels[0]'), time = uniform('time'), warm = uniform('warm')
+  const panels = uniform('panels[0]'), time = uniform('time')
+  gl.uniform1f(uniform('extent'), radius)
   const boxes = new Float32Array(24)
   return {
     update(element: Element) {
@@ -48,7 +50,6 @@ function createField(canvas: HTMLCanvasElement) {
         boxes.set([r.x + r.width/2, r.y + r.height/2, r.width/2, r.height/2], i*4)
       })
       gl.uniform4fv(panels, boxes)
-      gl.uniform1f(warm, element.closest('.subject-hero') ? 1 : 0)
     },
     draw(x: number, y: number, dx: number, dy: number, px: number, py: number, age: number, now: number) {
       gl.clear(gl.COLOR_BUFFER_BIT)
@@ -94,8 +95,8 @@ export function PointerField() {
       last = now
       trailX += (x-trailX)*ease
       trailY += (y-trailY)*ease
-      const limit = (v: number) => Math.min(36, Math.max(-36, v))
-      canvas.style.transform = `translate3d(${x-224}px,${y-224}px,0)`
+      const limit = (v: number) => Math.min(16, Math.max(-16, v))
+      canvas.style.transform = `translate3d(${x-radius}px,${y-radius}px,0)`
       canvas.style.opacity = '1'
       field?.draw(x, y, limit(x-trailX), limit(y-trailY), px, py, (now-pressed)/510, now)
       if (now-moved < 850) frame = requestAnimationFrame(render)
@@ -138,5 +139,5 @@ export function PointerField() {
       field?.dispose()
     }
   }, [])
-  return <canvas className="pointer-field" width={448} height={448} ref={ref} aria-hidden="true" />
+  return <canvas className="pointer-field" width={radius * 2} height={radius * 2} ref={ref} aria-hidden="true" />
 }
