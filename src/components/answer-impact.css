@@ -1,0 +1,68 @@
+.exercise-question-card:has(.answer-meter) {
+  position: relative;
+  --hit: var(--palette-positive-text, var(--primary));
+  --miss: var(--palette-danger, #bc3946);
+  --reward: #a86603;
+}
+[data-theme='cyberpunk'] .exercise-question-card:has(.answer-meter) { --hit: #53d8fb; --reward: #ffce54; }
+.answer-meter {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  margin-bottom: 16px; font-size: 12px; line-height: 20px; font-variant-numeric: tabular-nums;
+}
+.answer-meter b { margin-left: 4px; color: var(--hit); font-size: 15px; }
+.answer-meter strong { display: flex; align-items: center; gap: 4px; color: var(--hit); }
+.answer-meter .answer-perfect, .answer-meter[data-tier="20"] strong { color: var(--reward); }
+.answer-track { flex: 1; min-width: 36px; height: 5px; background: var(--border-default); border-radius: 4px; overflow: hidden; }
+.answer-track i { display: block; height: 100%; background: var(--hit); border-radius: inherit; }
+.answer-meter:not([data-tier="0"]) .answer-track i {
+  background: linear-gradient(110deg,var(--hit) 35%,#fff 50%,var(--hit) 65%) 0 0 / 220% 100%;
+}
+.exercise-question-card:has(.answer-perfect, [data-tier="20"]) {
+  border-color: var(--reward);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb,var(--reward) 22%,transparent);
+}
+.answer-sparks, .answer-ring, .answer-crack {
+  position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 1;
+}
+.answer-sparks i {
+  position: absolute; top: 0; left: 0; width: 5px; height: 5px; border-radius: 50%; opacity: 0;
+  background: var(--hit); box-shadow: 0 0 5px var(--hit);
+}
+.answer-sparks i:nth-child(3n), .answer-meter:has(.answer-perfect) + .answer-sparks i { background: var(--reward); }
+.answer-ring, .answer-crack { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .answer-track i { transition: width 350ms cubic-bezier(.2,.7,.35,1); }
+  [data-impact="right"] .answer-meter:not([data-tier="0"]) .answer-track i { animation: streak-fill 820ms ease-out; }
+  [data-impact="right"] .answer-meter strong { animation: answer-pop 300ms ease-out; }
+  [data-impact="right"] .answer-perfect { animation: answer-pop 540ms ease-out; }
+  [data-impact="right"]:has(.answer-perfect) { animation: answer-win 950ms ease-out; }
+  [data-impact] .exercise-option { position: relative; }
+  .answer-ring, .answer-crack { display: block; width: 100%; height: 100%; fill: none; stroke-dasharray: 1; }
+  .answer-ring { stroke: var(--hit); stroke-width: 4; animation: answer-draw 320ms ease-out both; }
+  .answer-crack { width: 80px; height: 48px; stroke: var(--miss); stroke-width: 1.6; animation: answer-draw 310ms ease-out both; }
+  [data-impact="wrong"] :is(.exercise-option.is-wrong, .exercise-options:not(:has(.is-wrong)) + .exercise-feedback.incorrect, .exercise-scenario-answer) {
+    animation: answer-shake 240ms ease-out;
+  }
+  [data-impact="right"] .exercise-option.is-selected { animation: answer-press 230ms ease-out; }
+  [data-impact] .exercise-feedback { animation: answer-reveal 210ms ease-out; }
+}
+@keyframes answer-draw {
+  0% { stroke-dashoffset: 1; opacity: 1; }
+  70% { stroke-dashoffset: 0; opacity: 1; }
+  100% { stroke-dashoffset: 0; opacity: 0; }
+}
+@keyframes answer-pop { 0% { transform: scale(.8); } 52% { transform: scale(1.12); } }
+@keyframes answer-press { 32% { transform: scale(.986); } 70% { transform: scale(1.004); } }
+@keyframes answer-shake { 20% { transform: translateX(-5px); } 45% { transform: translateX(4px); } 70% { transform: translateX(-2px); } }
+@keyframes answer-reveal { from { opacity: .45; transform: translateY(5px); } }
+@keyframes streak-fill { to { background-position: -185% 0; } }
+@keyframes answer-win { 35% { box-shadow: inset 0 0 24px #ffcb5340, 0 0 16px #ffcb5350; } }
+
+.answer-meter .answer-perfect {
+  border-radius: 4px; padding: 4px 9px; letter-spacing: .04em;
+  background: color-mix(in srgb, var(--reward) 12%, transparent);
+  font-size: 14px;
+}
+.answer-meter:has(.answer-perfect) .answer-track i { background: var(--reward); }
+.answer-meter:has(.answer-perfect) b { color: var(--reward); }
+.exercise-option.is-correct:not(.is-selected) .answer-ring { stroke: var(--reward); }
