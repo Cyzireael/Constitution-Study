@@ -1,36 +1,30 @@
 @media (prefers-reduced-motion: no-preference) {
-  /* Open the whole cover, including its offset shadow, from a single slit. */
   [data-theme='cyberpunk'] .subject-hero {
-    animation: projection-open 420ms cubic-bezier(.3,.74,.24,1);
+    animation: projection-fade 145ms ease-out;
   }
-  [data-theme='cyberpunk'] .subject-hero:focus-within { clip-path: none !important; }
-  /* The diagonal sweep extends beyond the cut corner. Keep it out of scroll bounds. */
   [data-theme='cyberpunk'] .subject-hero-panel { overflow: clip; }
-  [data-theme='cyberpunk'] .subject-hero::after {
-    content: '';
-    position: absolute;
-    inset: calc(50% - 1px) 0 auto;
-    height: 2px;
-    pointer-events: none;
-    background: linear-gradient(90deg, var(--cyberpunk-red), #fff1e9 48% 52%, var(--cyberpunk-red));
-    box-shadow: 0 0 8px 3px var(--cyberpunk-red), 0 0 32px 6px #ff153d99;
-    opacity: 0;
-    animation: projection-beam 330ms ease-out;
-  }
+  /* Dissolve the dark grid in place, leaving the title area clear of texture. */
   [data-theme='cyberpunk'] .subject-hero-panel::before {
     content: '';
     position: absolute;
-    inset: 0 -10% 0 -10%;
+    inset: 0;
     z-index: -2;
     pointer-events: none;
     background:
-      linear-gradient(90deg, #fff1e9 2px, #ff4655e6 4px, #ff153d38 4%, transparent 12%),
-      linear-gradient(90deg, #ff465546 1px, transparent 1px) 50% 50% / 32px 32px,
-      linear-gradient(#ff465546 1px, transparent 1px) 50% 50% / 32px 32px,
-      repeating-linear-gradient(#ff465513 0 1px, transparent 1px 4px), #20060c;
-    box-shadow: -6px 0 14px #ff153d, -3px 0 4px var(--cyberpunk-red);
-    transform: translateX(100%);
-    animation: projection-scan 470ms 185ms cubic-bezier(.38,.04,.39,1) backwards;
+      linear-gradient(90deg, #ff465529 1px, transparent 1px) 50% 50% / 32px 32px,
+      linear-gradient(#ff465529 1px, transparent 1px) 50% 50% / 32px 32px,
+      #20060c;
+    opacity: 0;
+    animation: projection-dissolve 260ms 200ms ease-in-out backwards;
+  }
+  .signal-screen::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle, #67051c 1px, transparent 1.4px) 0 0 / 5px 5px;
+    mask-image: linear-gradient(155deg, black, transparent 33% 64%, black);
+    opacity: 0;
+    animation: projection-print 430ms 170ms ease-out;
   }
   [data-theme='cyberpunk'] .subject-hero-meta,
   [data-theme='cyberpunk'] .subject-hero-footer,
@@ -61,7 +55,7 @@
     line-height: 1.2;
     top: .18em;
     opacity: 0;
-    animation: projection-code var(--lock) steps(1);
+    animation: projection-code var(--lock) steps(1), projection-ink 460ms linear;
   }
   .projection-glyph:nth-child(3n) { --symbol: '3'; }
   .projection-glyph:nth-child(4n) { --symbol: 'A'; }
@@ -99,18 +93,13 @@
   [data-theme='cyberpunk'] .subject-hero:hover .subject-hero-panel::after { opacity: 1; }
 }
 
-@keyframes projection-open {
-  0%, 25% { clip-path: inset(calc(50% - 1px) 0); }
-  100% { clip-path: inset(0); }
+@keyframes projection-dissolve {
+  from { opacity: 1; }
+  48% { background-color: #bb1821; opacity: .85; }
+  to { background-color: #ff6a26; opacity: 0; }
 }
-@keyframes projection-beam {
-  0% { transform: scaleX(0); opacity: 1; }
-  38% { transform: scaleX(1); opacity: 1; }
-  100% { transform: scaleX(1); opacity: 0; }
-}
-@keyframes projection-scan {
-  from { transform: translateX(0) skewX(-6deg); }
-  to { transform: translateX(100%) skewX(-6deg); }
+@keyframes projection-print {
+  45% { opacity: .6; }
 }
 @keyframes projection-fade {
   from { opacity: 0; }
@@ -126,6 +115,13 @@
   50% { content: var(--symbol, '/'); opacity: .65; }
   68% { content: attr(data-code); opacity: .8; }
   84% { content: '_'; opacity: 1; color: var(--cyberpunk-red); }
+}
+/* The symbols change contrast together, independent of each letter's lock time. */
+@keyframes projection-ink {
+  0%, 52% { color: var(--cyberpunk-red); }
+  65% { color: #ffd3bc; }
+  66%, 84% { color: #250810; }
+  100% { color: #bc1730; }
 }
 @keyframes projection-lock {
   0% { color: transparent; }
